@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Models;
+using VetKlinik.Models;
 
-namespace Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Controllers
+namespace VetKlinik.Controllers
 {
 	public class HomeController : Controller
 	{

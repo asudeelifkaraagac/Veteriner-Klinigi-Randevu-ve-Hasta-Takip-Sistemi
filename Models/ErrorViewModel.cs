@@ -1,4 +1,4 @@
-namespace Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Models
+namespace VetKlinik.Models
 {
 	public class ErrorViewModel
 	{
