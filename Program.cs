@@ -8,24 +8,37 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ApplicationDbContext>(o =>
 	o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddDefaultIdentity<ApplicationUser>(o =>
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 {
 	o.SignIn.RequireConfirmedAccount = false;
-	o.Password.RequiredLength = 3;           // admin parolası "sau" için
+	o.User.RequireUniqueEmail = true;
+	o.Password.RequiredLength = 3;
 	o.Password.RequireDigit = false;
 	o.Password.RequireNonAlphanumeric = false;
 	o.Password.RequireUppercase = false;
 	o.Password.RequireLowercase = false;
 })
-	.AddRoles<IdentityRole>()
-	.AddEntityFrameworkStores<ApplicationDbContext>();
+	.AddEntityFrameworkStores<ApplicationDbContext>()
+	.AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(o =>
+{
+	o.LoginPath = "/Account/Login";
+	o.AccessDeniedPath = "/Account/AccessDenied";
+});
+	
 
 builder.Services.AddScoped<KlinikOneriService>();
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+	await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+	await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -45,6 +58,6 @@ app.MapControllerRoute(
 	name: "default",
 	pattern: "{controller=Home}/{action=Index}/{id?}")
 	.WithStaticAssets();
-app.MapRazorPages().WithStaticAssets();
+
 
 app.Run();
