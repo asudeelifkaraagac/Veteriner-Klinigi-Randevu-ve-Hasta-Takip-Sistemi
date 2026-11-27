@@ -6,7 +6,7 @@ namespace VetKlinik.Data;
 
 public static class DbSeeder
 {
-	const string AdminEposta = "251210351@sakarya.edu.tr"; // kendi numaranı yaz
+	const string AdminEposta = "251210351@sakarya.edu.tr"; 
 	static readonly string[] Roller = { "Admin", "Veteriner", "Uye" };
 
 	public static async Task SeedAsync(IServiceProvider sp)
@@ -20,7 +20,7 @@ public static class DbSeeder
 
 		await EnsureUser(userMgr, AdminEposta, "sau", "Admin", "Admin");
 
-		if (await db.Klinikler.AnyAsync()) return; // kataloğu bir kez ekle
+		if (await db.Klinikler.AnyAsync()) return;
 
 		var tanimlar = new Dictionary<string, HizmetTanimi>();
 		Hizmet H(string ad, int sure, decimal ucret)

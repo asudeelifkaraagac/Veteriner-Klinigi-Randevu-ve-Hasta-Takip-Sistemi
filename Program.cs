@@ -29,6 +29,9 @@ builder.Services.ConfigureApplicationCookie(o =>
 	
 
 builder.Services.AddScoped<KlinikOneriService>();
+builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
+builder.Services.AddScoped<IAsiService, AsiService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
 
 builder.Services.AddControllersWithViews();
 

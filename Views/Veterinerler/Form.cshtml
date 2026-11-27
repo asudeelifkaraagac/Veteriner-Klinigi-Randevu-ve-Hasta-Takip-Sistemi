@@ -1,0 +1,107 @@
+﻿@model VeterinerFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Hekim" : "Hekim Düzenle";
+}
+<h2>@ViewData["Title"]</h2>
+<form method="post" id="vetForm" class="col-lg-8">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3"><label asp-for="AdSoyad" class="form-label">Ad Soyad</label><input asp-for="AdSoyad" class="form-control" /><span asp-validation-for="AdSoyad" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="UzmanlikAlanlari" class="form-label">Uzmanlık Alanları</label><input asp-for="UzmanlikAlanlari" class="form-control" placeholder="Cerrahi, Dermatoloji" /></div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="KlinikId" class="form-label">Klinik</label>
+        <select asp-for="KlinikId" asp-items="(SelectList)ViewBag.Klinikler" class="form-select"><option value="0">Seçiniz...</option></select>
+        <span asp-validation-for="KlinikId" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="Email" class="form-label">Giriş E-postası</label>
+            <input asp-for="Email" class="form-control" readonly="@(Model.Id != 0)" /><span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        @if (Model.Id == 0)
+        {
+            <div class="col-md-6 mb-3"><label asp-for="Password" class="form-label">Parola</label><input asp-for="Password" class="form-control" /><span asp-validation-for="Password" class="text-danger"></span></div>
+        }
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Verebildiği Hizmetler</label>
+        <div id="hizmetler" class="border rounded p-2"><span class="text-muted">Önce klinik seçin.</span></div>
+    </div>
+
+    <div class="mb-3">
+        <div class="d-flex justify-content-between">
+            <label class="form-label">Müsaitlik Saatleri</label>
+            <button type="button" id="satirEkle" class="btn btn-sm btn-outline-primary">+ Satır Ekle</button>
+        </div>
+        <table class="table table-sm" id="musTablo">
+            <thead><tr><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Musaitlikler)
+                {
+                    <tr>
+                        <td>
+                            <select class="form-select" data-n="Gun">
+                                @foreach (var g in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+                                {
+                                    <option value="@((int)g)" selected="@(g == s.Gun)">@g</option>
+                                }
+                            </select>
+                        </td>
+                        <td><input type="time" class="form-control" data-n="Baslangic" value="@s.Baslangic.ToString("HH:mm")" /></td>
+                        <td><input type="time" class="form-control" data-n="Bitis" value="@s.Bitis.ToString("HH:mm")" /></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger sil">Sil</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <button class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-link">İptal</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const secili = @Json.Serialize(Model.HizmetIdleri);
+        const gunler = [["1", "Monday"], ["2", "Tuesday"], ["3", "Wednesday"], ["4", "Thursday"], ["5", "Friday"], ["6", "Saturday"], ["0", "Sunday"]];
+
+        function hizmetleriYukle(klinikId, isaretli) {
+            const kutu = $("#hizmetler");
+            if (!klinikId || klinikId == "0") { kutu.html('<span class="text-muted">Önce klinik seçin.</span>'); return; }
+            $.getJSON("@Url.Action("HizmetleriGetir")", { klinikId }, function (liste) {
+                kutu.empty();
+                if (!liste.length) { kutu.html('<span class="text-muted">Bu kliniğe henüz hizmet tanımlanmamış.</span>'); return; }
+                liste.forEach(h => {
+                    const c = isaretli.includes(h.id) ? "checked" : "";
+                    kutu.append(`<div class="form-check"><input class="form-check-input" type="checkbox" name="HizmetIdleri" value="${h.id}" id="h${h.id}" ${c}>
+                            <label class="form-check-label" for="h${h.id}">${$("<span>").text(h.ad).html()} (${h.sure} dk)</label></div>`);
+                });
+            });
+        }
+        hizmetleriYukle($("#KlinikId").val(), secili);
+        $("#KlinikId").on("change", function () { hizmetleriYukle(this.value, []); });
+
+        $("#satirEkle").on("click", function () {
+            const opts = gunler.map(g => `<option value="${g[0]}">${g[1]}</option>`).join("");
+            $("#musTablo tbody").append(`<tr>
+                    <td><select class="form-select" data-n="Gun">${opts}</select></td>
+                    <td><input type="time" class="form-control" data-n="Baslangic" value="09:00" /></td>
+                    <td><input type="time" class="form-control" data-n="Bitis" value="17:00" /></td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger sil">Sil</button></td></tr>`);
+        });
+        $("#musTablo").on("click", ".sil", function () { $(this).closest("tr").remove(); });
+
+        // Gönderimden önce satırları Musaitlikler[i].Alan olarak adlandır
+        $("#vetForm").on("submit", function () {
+            $("#musTablo tbody tr").each(function (i) {
+                $(this).find("[data-n]").each(function () { this.name = `Musaitlikler[${i}].${$(this).data("n")}`; });
+            });
+        });
+    </script>
+}

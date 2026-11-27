@@ -1,0 +1,15 @@
+﻿@model HizmetTanimi
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Hizmet Tanımı" : "Hizmet Tanımı Düzenle";
+}
+<h2>@ViewData["Title"]</h2>
+<form method="post" class="col-md-6">
+    <input type="hidden" asp-for="Id" />
+    <div class="mb-3"><label asp-for="Ad" class="form-label">Ad</label><input asp-for="Ad" class="form-control" /><span asp-validation-for="Ad" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Aciklama" class="form-label">Açıklama</label><input asp-for="Aciklama" class="form-control" /><span asp-validation-for="Aciklama" class="text-danger"></span></div>
+    <button class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-link">İptal</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,25 @@
+﻿@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+<div class="d-flex justify-content-between mb-3"><h2>Veteriner Hekimler</h2><a asp-action="Create" class="btn btn-primary">Yeni Hekim</a></div>
+<table class="table table-striped">
+    <thead><tr><th>Ad Soyad</th><th>Klinik</th><th>Uzmanlık</th><th>Hizmet</th><th>E-posta</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            <tr>
+                <td>@v.AdSoyad</td>
+                <td>@v.Klinik?.Ad</td>
+                <td>@v.UzmanlikAlanlari</td>
+                <td>@v.VeterinerHizmetler.Count</td>
+                <td>@v.User?.Email</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Hekim ve giriş hesabı silinsin mi?')">
+                        <button class="btn btn-sm btn-outline-danger">Sil</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody></table>

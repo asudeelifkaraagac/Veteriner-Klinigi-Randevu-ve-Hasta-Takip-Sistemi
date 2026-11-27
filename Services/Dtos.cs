@@ -1,0 +1,12 @@
+﻿using VetKlinik.Models;
+namespace VetKlinik.Services;
+
+public record UygunSaatDto(int VeterinerId, string VeterinerAd, string KlinikAd, List<DateTime> Saatler);
+public record RandevuOlusturDto(int EvcilHayvanId, int HizmetId, int VeterinerId, DateTime Baslangic);
+public record RandevuDto(int Id, string HayvanAd, string HizmetAd, string VeterinerAd, string KlinikAd,
+	DateTime Baslangic, DateTime Bitis, int SureDakika, decimal Ucret, RandevuDurum Durum,
+	string? MuayeneNotu, string? RedNedeni);
+public record AsiDto(string AsiAdi, DateOnly YapilmaTarihi, DateOnly? SonrakiDozTarihi);
+public record YaklasanAsiDto(string AsiAdi, DateOnly SonrakiDozTarihi, int KalanGun);
+public record AsiTakvimDto(int HayvanId, string HayvanAd, List<AsiDto> Gecmis, List<YaklasanAsiDto> Yaklasan);
+public record HayvanDto(int Id, string Ad, string Tur, string? Irk, DateOnly DogumTarihi, decimal Kilo);

@@ -1,0 +1,18 @@
+﻿@model Hizmet
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Hizmet" : "Hizmet Düzenle";
+}
+<h2>@ViewData["Title"]</h2>
+<form method="post" class="col-md-6">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="KlinikId" class="form-label">Klinik</label><select asp-for="KlinikId" asp-items="(SelectList)ViewBag.Klinikler" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="HizmetTanimiId" class="form-label">Hizmet</label><select asp-for="HizmetTanimiId" asp-items="(SelectList)ViewBag.Tanimlar" class="form-select"></select></div>
+    <div class="mb-3"><label asp-for="SureDakika" class="form-label">Süre (dk)</label><input asp-for="SureDakika" class="form-control" /><span asp-validation-for="SureDakika" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="Ucret" class="form-label">Ücret (₺)</label><input asp-for="Ucret" class="form-control" /><span asp-validation-for="Ucret" class="text-danger"></span></div>
+    <button class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-link">İptal</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
