@@ -1,0 +1,42 @@
+﻿@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlar";
+}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Evcil Hayvanlar</h2>
+    @if (User.IsInRole("Uye"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Hayvan</a>
+    }
+</div>
+<table class="table table-striped align-middle">
+    <thead><tr><th></th><th>Ad</th><th>Tür</th><th>Irk</th><th>Doğum</th><th>Kilo</th>@if (!User.IsInRole("Uye")) {
+        <th>Sahibi</th>
+    }
+    <th></th></tr></thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td>@if (h.FotografYolu != null) {
+                    <img src="@h.FotografYolu" alt="@h.Ad" style="height:48px;width:48px;object-fit:cover" class="rounded-circle" />
+                }
+            </td>
+            <td>@h.Ad</td>
+            <td>@h.Tur</td>
+            <td>@h.Irk</td>
+            <td>@h.DogumTarihi.ToString("dd.MM.yyyy")</td>
+            <td>@h.Kilo kg</td>
+            @if (!User.IsInRole("Uye"))
+            {
+                <td>@h.HayvanSahibi?.AdSoyad</td>
+            }
+            <td class="text-end"><a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Detay</a></td>
+        </tr>
+    }
+</tbody>
+</table>
+@if (!Model.Any())
+{
+    <p class="text-muted">Kayıtlı hayvan yok.</p>
+}

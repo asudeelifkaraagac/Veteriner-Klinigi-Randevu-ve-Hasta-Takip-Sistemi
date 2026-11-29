@@ -50,6 +50,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(); //yğklenen fotolar için
 app.UseRouting();
 
 app.UseAuthentication();
