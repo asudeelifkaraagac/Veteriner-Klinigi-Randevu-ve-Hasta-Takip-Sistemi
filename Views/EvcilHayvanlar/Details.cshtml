@@ -33,7 +33,12 @@
         <a asp-action="Index" class="btn btn-link">Listeye dön</a>
     </div>
 </div>
-<h4 class="mt-4">Aşı Kayıtları</h4>
+<div class="d-flex justify-content-between mt-4">
+    <h4>Aşı Kayıtları</h4>
+    <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-outline-primary">
+        @(User.IsInRole("Uye") ? "Aşı takvimi" : "Aşıları yönet")
+    </a>
+</div>
 <table class="table table-sm">
     <thead><tr><th>Aşı</th><th>Yapıldığı Tarih</th><th>Sonraki Doz</th></tr></thead>
     <tbody>

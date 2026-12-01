@@ -1,0 +1,54 @@
+﻿@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad + " - Aşı Kayıtları";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var yetkili = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+}
+<div class="d-flex justify-content-between mb-3">
+    <h2>@Model.Ad - Aşı Kayıtları</h2>
+    @if (yetkili)
+    {
+        <a asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-primary">Aşı Ekle</a>
+    }
+</div>
+<table class="table table-striped">
+    <thead><tr><th>Aşı</th><th>Yapıldığı Tarih</th><th>Sonraki Doz</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var a in Model.Asilar.OrderByDescending(x => x.YapilmaTarihi))
+        {
+            <tr>
+                <td>@a.AsiAdi</td>
+                <td>@a.YapilmaTarihi.ToString("dd.MM.yyyy")</td>
+                <td>
+                    @if (a.SonrakiDozTarihi is { } s)
+                    {
+                        @s.ToString("dd.MM.yyyy")
+                        @if (s < bugun)
+                        {
+                            <span class="badge bg-danger">Gecikti</span>
+                        }
+                        else if (s.DayNumber - bugun.DayNumber <= 30)
+                        {
+
+                            <span class="badge bg-warning text-dark">@(s.DayNumber - bugun.DayNumber) gün kaldı</span>
+                        }
+                    }
+                </td>
+                <td class="text-end">
+                    @if (yetkili)
+                    {
+                        <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Aşı kaydı silinsin mi?')">
+                            <button class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (!Model.Asilar.Any())
+{
+    <p class="text-muted">Kayıtlı aşı yok.</p>
+}
+<a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Hayvana dön</a>
