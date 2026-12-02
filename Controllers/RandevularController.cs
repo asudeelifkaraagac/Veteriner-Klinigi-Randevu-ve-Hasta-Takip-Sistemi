@@ -1,0 +1,89 @@
+﻿using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using VetKlinik.Data;
+using VetKlinik.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace VetKlinik.Controllers;
+
+[Authorize]
+public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
+	KlinikOneriService oneri, ApplicationDbContext db) : Controller
+{
+	string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+	string Rol => User.IsInRole(Roller.Admin) ? Roller.Admin
+				: User.IsInRole(Roller.Veteriner) ? Roller.Veteriner : Roller.Uye;
+
+	public async Task<IActionResult> Index() => View(await rs.ListeAsync(UserId, Rol));
+
+	public async Task<IActionResult> Details(int id)
+	{
+		var r = await rs.GetirAsync(id, UserId, Rol);
+		return r == null ? NotFound() : View(r);   // yetkisizse de 404
+	}
+
+	[Authorize(Roles = "Uye")]
+	public async Task<IActionResult> Create()
+	{
+		ViewBag.Hayvanlar = await hs.ListeAsync(UserId, Rol);
+		ViewBag.Tanimlar = await db.HizmetTanimlari.OrderBy(t => t.Ad).ToListAsync();
+		return View();
+	}
+
+	[Authorize(Roles = "Uye")]
+	public async Task<IActionResult> Oneri(int[] tanimIds)
+	{
+		var ids = tanimIds.Distinct().ToList();
+		if (ids.Count == 0) return Json(new { tek = Array.Empty<object>(), secenekler = Array.Empty<object>() });
+		var sonuc = await oneri.OnerAsync(ids);
+		return Json(new { tek = sonuc.TekKlinik, secenekler = await oneri.SecenekleriAsync(ids) });
+	}
+
+	[Authorize(Roles = "Uye")]
+	public async Task<IActionResult> Saatler(int hizmetId, DateOnly tarih) =>
+		Json(await rs.UygunSaatlerAsync(hizmetId, tarih));
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Uye")]
+	public async Task<IActionResult> Create(int evcilHayvanId, int hizmetId, int veterinerId, string? baslangic)
+	{
+		if (!DateTime.TryParse(baslangic, CultureInfo.InvariantCulture, DateTimeStyles.None, out var b))
+		{
+			TempData["Hata"] = "Lütfen bir saat seçin.";
+			return RedirectToAction(nameof(Create));
+		}
+		var s = await rs.OlusturAsync(UserId, new RandevuOlusturDto(evcilHayvanId, hizmetId, veterinerId, b));
+		if (!s.Basarili)
+		{
+			TempData["Hata"] = s.Hata;
+			return RedirectToAction(nameof(Create));
+		}
+		TempData["Basari"] = "Randevunuz 'Bekliyor' durumunda oluşturuldu.";
+		return RedirectToAction(nameof(Details), new { id = s.Veri });
+	}
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Veteriner")]
+	public async Task<IActionResult> Onayla(int id) => Sonuc(await rs.OnaylaAsync(id, UserId, Rol), id);
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Veteriner")]
+	public async Task<IActionResult> Reddet(int id, string? neden) =>
+		Sonuc(await rs.ReddetAsync(id, UserId, Rol, neden?.Trim()), id);
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Veteriner")]
+	public async Task<IActionResult> MuayeneNotu(int id, string? not)
+	{
+		if (string.IsNullOrWhiteSpace(not) || not.Length > 1000)
+		{
+			TempData["Hata"] = "Muayene notu boş olamaz ve 1000 karakteri aşamaz.";
+			return RedirectToAction(nameof(Details), new { id });
+		}
+		return Sonuc(await rs.MuayeneNotuGirAsync(id, UserId, Rol, not.Trim()), id);
+	}
+
+	IActionResult Sonuc(Sonuc s, int id)
+	{
+		if (!s.Basarili) TempData["Hata"] = s.Hata;
+		return RedirectToAction(nameof(Details), new { id });
+	}
+}

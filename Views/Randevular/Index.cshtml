@@ -1,0 +1,52 @@
+﻿@model List<VetKlinik.Services.RandevuDto>
+@{
+    ViewData["Title"] = "Randevular";
+}
+<div class="d-flex justify-content-between mb-3">
+    <h2>Randevular</h2>
+    @if (User.IsInRole("Uye"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Randevu Al</a>
+    }
+</div>
+<table class="table table-striped align-middle">
+    <thead><tr><th>Tarih</th><th>Hayvan</th><th>Hizmet</th><th>Hekim</th><th>Klinik</th><th>Ücret</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.Baslangic.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@r.HayvanAd</td>
+                <td>@r.HizmetAd</td>
+                <td>@r.VeterinerAd</td>
+                <td>@r.KlinikAd</td>
+                <td>@r.Ucret.ToString("N2") ₺</td>
+                <td>
+                    @switch (r.Durum)
+                    {
+                        case VetKlinik.Models.RandevuDurum.Bekliyor:
+                            <span class="badge bg-warning text-dark">Bekliyor</span>
+                            break;
+                        case VetKlinik.Models.RandevuDurum.Onaylandi:
+
+                            <span class="badge bg-success">Onaylandı</span>
+                            break;
+                        case VetKlinik.Models.RandevuDurum.Reddedildi:
+
+                            <span class="badge bg-danger">Reddedildi</span>
+                            break;
+                        default:
+
+                            <span class="badge bg-secondary">Tamamlandı</span>
+                            break;
+                    }
+                </td>
+                <td class="text-end"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Detay</a></td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (!Model.Any())
+{
+    <p class="text-muted">Randevu yok.</p>
+}

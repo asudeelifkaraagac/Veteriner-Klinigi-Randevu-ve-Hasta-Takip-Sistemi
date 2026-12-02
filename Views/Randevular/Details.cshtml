@@ -1,0 +1,53 @@
+﻿@model VetKlinik.Services.RandevuDto
+@using VetKlinik.Models
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    var yonetici = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+}
+<h2>Randevu Detayı</h2>
+<dl class="row col-lg-8">
+    <dt class="col-sm-3">Hayvan</dt>
+    <dd class="col-sm-9">@Model.HayvanAd</dd>
+    <dt class="col-sm-3">Hizmet</dt>
+    <dd class="col-sm-9">@Model.HizmetAd (@Model.SureDakika dk)</dd>
+    <dt class="col-sm-3">Hekim</dt>
+    <dd class="col-sm-9">@Model.VeterinerAd</dd>
+    <dt class="col-sm-3">Klinik</dt>
+    <dd class="col-sm-9">@Model.KlinikAd</dd>
+    <dt class="col-sm-3">Tarih/Saat</dt>
+    <dd class="col-sm-9">@Model.Baslangic.ToString("dd.MM.yyyy HH:mm") - @Model.Bitis.ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Ücret</dt>
+    <dd class="col-sm-9">@Model.Ucret.ToString("N2") ₺</dd>
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9">@Model.Durum</dd>
+    @if (Model.RedNedeni != null)
+    {
+        <dt class="col-sm-3">Red nedeni</dt>
+        <dd class="col-sm-9">@Model.RedNedeni</dd>
+    }
+    @if (Model.MuayeneNotu != null)
+    {
+        <dt class="col-sm-3">Muayene notu</dt>
+        <dd class="col-sm-9">@Model.MuayeneNotu</dd>
+    }
+</dl>
+
+@if (yonetici && Model.Durum == RandevuDurum.Bekliyor)
+{
+    <div class="d-flex gap-2 align-items-start mb-3">
+        <form asp-action="Onayla" asp-route-id="@Model.Id" method="post"><button class="btn btn-success">Onayla</button></form>
+        <form asp-action="Reddet" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <input name="neden" class="form-control" maxlength="250" placeholder="Red nedeni (isteğe bağlı)" />
+            <button class="btn btn-danger">Reddet</button>
+        </form>
+    </div>
+}
+@if (yonetici && (Model.Durum == RandevuDurum.Onaylandi || Model.Durum == RandevuDurum.Tamamlandi))
+{
+    <form asp-action="MuayeneNotu" asp-route-id="@Model.Id" method="post" class="col-lg-8 mb-3">
+        <label class="form-label">Muayene Notu</label>
+        <textarea name="not" class="form-control mb-2" rows="4" maxlength="1000" required>@Model.MuayeneNotu</textarea>
+        <button class="btn btn-primary">Kaydet ve Tamamla</button>
+    </form>
+}
+<a asp-action="Index" class="btn btn-link">Listeye dön</a>

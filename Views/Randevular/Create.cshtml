@@ -1,0 +1,122 @@
+﻿@using VetKlinik.Models
+@using VetKlinik.Services
+@{
+    ViewData["Title"] = "Randevu Al";
+    var hayvanlar = (List<HayvanDto>)ViewBag.Hayvanlar;
+    var tanimlar = (List<HizmetTanimi>)ViewBag.Tanimlar;
+}
+<h2>Randevu Al</h2>
+@if (!hayvanlar.Any())
+{
+    <div class="alert alert-info">Önce bir evcil hayvan eklemelisiniz. <a asp-controller="EvcilHayvanlar" asp-action="Create">Hayvan ekle</a></div>
+    return;
+}
+<form method="post" id="rdvForm" class="col-lg-9">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="veterinerId" id="veterinerId" />
+    <input type="hidden" name="baslangic" id="baslangic" />
+
+    <div class="mb-4">
+        <label class="form-label fw-bold">1. Evcil hayvan</label>
+        <select name="evcilHayvanId" class="form-select">
+            @foreach (var h in hayvanlar)
+            {
+                <option value="@h.Id">@h.Ad (@h.Tur)</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-4">
+        <label class="form-label fw-bold">2. İhtiyacınız olan hizmet(ler)</label>
+        <div class="row">
+            @foreach (var t in tanimlar)
+            {
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input class="form-check-input ihtiyac" type="checkbox" value="@t.Id" id="t@(t.Id)" />
+                        <label class="form-check-label" for="t@(t.Id)">@t.Ad</label>
+                    </div>
+                </div>
+            }
+        </div>
+        <button type="button" id="oneriBtn" class="btn btn-outline-primary mt-2">Klinik öner</button>
+        <div id="oneri" class="mt-3"></div>
+    </div>
+
+    <div class="mb-4" id="adim3" style="display:none">
+        <label class="form-label fw-bold">3. Klinik ve hizmet seçin</label>
+        <div id="secenekler"></div>
+    </div>
+
+    <div class="mb-4" id="adim4" style="display:none">
+        <label class="form-label fw-bold">4. Tarih ve saat</label>
+        <div class="d-flex gap-2 mb-2">
+            <input type="date" id="tarih" class="form-control w-auto" />
+            <button type="button" id="saatBtn" class="btn btn-outline-primary">Uygun saatleri getir</button>
+        </div>
+        <div id="saatler"></div>
+    </div>
+
+    <button class="btn btn-primary" id="gonder" disabled>Randevu Talebi Oluştur</button>
+    <a asp-action="Index" class="btn btn-link">İptal</a>
+</form>
+
+@section Scripts {
+    <script>
+        const esc = s => $("<span>").text(s).html();
+        const tl = n => Number(n).toLocaleString("tr-TR", { minimumFractionDigits: 2 }) + " ₺";
+        const bugun = new Date(); bugun.setMinutes(bugun.getMinutes() - bugun.getTimezoneOffset());
+        $("#tarih").attr("min", bugun.toISOString().slice(0, 10)).val(bugun.toISOString().slice(0, 10));
+
+        $("#oneriBtn").on("click", function () {
+            const ids = $(".ihtiyac:checked").map((_, e) => e.value).get();
+            $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);
+            $("#saatler").empty(); $("#adim4").hide();
+            if (!ids.length) { $("#oneri").html('<div class="text-danger">En az bir hizmet seçin.</div>'); return; }
+
+            $.ajax({ url: "@Url.Action("Oneri")", data: { tanimIds: ids }, traditional: true, dataType: "json" }).done(function (d) {
+                const onerilen = d.tek.map(x => x.klinikId);
+                if (ids.length > 1) {
+                    if (d.tek.length) {
+                        $("#oneri").html(d.tek.map(x => `<div class="alert alert-success mb-2">Tümü için <b>${esc(x.klinikAd)}</b> uygun
+                            (toplam ${tl(x.toplamUcret)}, ${x.toplamSureDk} dk).</div>`).join(""));
+                    } else {
+                        $("#oneri").html('<div class="alert alert-warning">Seçtiğiniz hizmetlerin hepsini veren tek bir klinik yok. Her hizmet için ayrı randevu almanız gerekir; aşağıdan birini seçip randevu oluşturun, sonra diğeri için tekrar gelin.</div>');
+                    }
+                } else $("#oneri").empty();
+
+                let html = "", son = null;
+                d.secenekler.forEach(s => {
+                    if (s.tanimId !== son) { html += `<div class="mt-2 fw-semibold">${esc(s.hizmetAd)}</div>`; son = s.tanimId; }
+                    const rozet = onerilen.includes(s.klinikId) && ids.length > 1 ? ' <span class="badge bg-success">Önerilen</span>' : "";
+                    html += `<div class="form-check"><input class="form-check-input" type="radio" name="hizmetId" value="${s.hizmetId}" id="s${s.hizmetId}" required>
+                        <label class="form-check-label" for="s${s.hizmetId}">${esc(s.klinikAd)} - ${tl(s.ucret)}, ${s.sureDk} dk${rozet}</label></div>`;
+                });
+                $("#secenekler").html(html); $("#adim3").show();
+            });
+        });
+
+        $("#secenekler").on("change", "input[name=hizmetId]", function () {
+            $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);
+            $("#saatler").empty(); $("#adim4").show();
+        });
+
+        $("#saatBtn").on("click", function () {
+            const hizmetId = $("input[name=hizmetId]:checked").val(), tarih = $("#tarih").val();
+            if (!hizmetId || !tarih) return;
+            $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);
+            $.getJSON("@Url.Action("Saatler")", { hizmetId, tarih }, function (liste) {
+                if (!liste.length) { $("#saatler").html('<div class="text-danger">Bu tarihte uygun saat yok. Başka bir gün deneyin.</div>'); return; }
+                $("#saatler").html(liste.map(v => `<div class="mb-2"><div class="fw-semibold">${esc(v.veterinerAd)}</div>` +
+                    v.saatler.map(s => `<button type="button" class="btn btn-sm btn-outline-secondary me-1 mb-1 saat" data-vet="${v.veterinerId}" data-t="${s}">${s.slice(11, 16)}</button>`).join("") + "</div>").join(""));
+            });
+        });
+
+        $("#saatler").on("click", ".saat", function () {
+            $(".saat").removeClass("btn-primary").addClass("btn-outline-secondary");
+            $(this).removeClass("btn-outline-secondary").addClass("btn-primary");
+            $("#veterinerId").val($(this).data("vet")); $("#baslangic").val($(this).data("t"));
+            $("#gonder").prop("disabled", false);
+        });
+    </script>
+}

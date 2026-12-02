@@ -30,6 +30,8 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a></li>
+                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="Randevular" asp-action="Index">Randevular</a></li>
+
                         }
 
                         @if (User.IsInRole("Admin"))
@@ -57,6 +59,10 @@
             @if (TempData["Hata"] != null)
             {
                 <div class="alert alert-danger">@TempData["Hata"]</div>
+            }
+            @if (TempData["Basari"] != null)
+            {
+                <div class="alert alert-success">@TempData["Basari"]</div>
             }
             @RenderBody()
         </main>
