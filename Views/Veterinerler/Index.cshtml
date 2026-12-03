@@ -9,13 +9,19 @@
         @foreach (var v in Model)
         {
             <tr>
-                <td>@v.AdSoyad</td>
+                <td>@v.AdSoyad @if (!v.Aktif) {
+                    <span class="badge bg-secondary">Pasif</span>
+                }
+            </td>
                 <td>@v.Klinik?.Ad</td>
                 <td>@v.UzmanlikAlanlari</td>
                 <td>@v.VeterinerHizmetler.Count</td>
                 <td>@v.User?.Email</td>
                 <td class="text-end">
                     <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                <form asp-action="AktiflikDegistir" asp-route-id="@v.Id" method="post" class="d-inline">
+                    <button class="btn btn-sm @(v.Aktif ? "btn-outline-warning" : "btn-outline-success")">@(v.Aktif ? "Pasifleştir" : "Aktifleştir")</button>
+                </form>
                     <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline" onsubmit="return confirm('Hekim ve giriş hesabı silinsin mi?')">
                         <button class="btn btn-sm btn-outline-danger">Sil</button>
                     </form>

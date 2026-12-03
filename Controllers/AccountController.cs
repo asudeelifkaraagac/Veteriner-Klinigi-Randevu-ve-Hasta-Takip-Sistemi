@@ -38,6 +38,7 @@ public class AccountController(UserManager<ApplicationUser> um, SignInManager<Ap
 		if (r.Succeeded)
 			return !string.IsNullOrEmpty(m.ReturnUrl) && Url.IsLocalUrl(m.ReturnUrl)
 				? LocalRedirect(m.ReturnUrl) : RedirectToAction("Index", "Home");
+		if (r.IsLockedOut) { ModelState.AddModelError("", "Hesabınız pasif. Yönetici ile iletişime geçin."); return View(m); }
 		ModelState.AddModelError("", "E-posta veya parola hatalı");
 		return View(m);
 	}

@@ -107,6 +107,29 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 		return RedirectToAction(nameof(Index));
 	}
 
+	[HttpPost, ValidateAntiForgeryToken]
+	public async Task<IActionResult> AktiflikDegistir(int id)
+	{
+		var v = await db.Veterinerler.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == id);
+		if (v == null) return NotFound();
+
+		if (v.Aktif && await db.Randevular.AnyAsync(r => r.VeterinerId == id && r.Baslangic > DateTime.Now
+				&& (r.Durum == RandevuDurum.Bekliyor || r.Durum == RandevuDurum.Onaylandi)))
+		{
+			TempData["Hata"] = "Bu hekimin bekleyen/onaylı gelecek randevuları var. Önce onları reddedin veya tamamlayın.";
+			return RedirectToAction(nameof(Index));
+		}
+
+		v.Aktif = !v.Aktif;
+		await db.SaveChangesAsync();
+		if (v.User != null)
+		{
+			await um.SetLockoutEnabledAsync(v.User, true);
+			await um.SetLockoutEndDateAsync(v.User, v.Aktif ? null : DateTimeOffset.MaxValue);
+			await um.UpdateSecurityStampAsync(v.User);   // açık oturumu düşürür
+		}
+		return RedirectToAction(nameof(Index));
+	}
 	static void Doldur(Veteriner v, VeterinerFormViewModel m)
 	{
 		v.AdSoyad = m.AdSoyad;

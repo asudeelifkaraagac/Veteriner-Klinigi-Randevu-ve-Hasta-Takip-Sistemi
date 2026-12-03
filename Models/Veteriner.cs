@@ -11,6 +11,7 @@ public class Veteriner
 	public Klinik? Klinik { get; set; }
 	public string? UserId { get; set; }              // giriş hesabı
 	public ApplicationUser? User { get; set; }
+	public bool Aktif { get; set; } = true;
 	public List<VeterinerHizmet> VeterinerHizmetler { get; set; } = new();
 	public List<MusaitlikSaati> MusaitlikSaatleri { get; set; } = new();
 	public List<Randevu> Randevular { get; set; } = new();

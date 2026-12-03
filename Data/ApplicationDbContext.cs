@@ -28,6 +28,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 	{
 		base.OnModelCreating(b);
 
+		b.Entity<Veteriner>().Property(x => x.Aktif).HasDefaultValue(true);
 		b.Entity<VeterinerHizmet>().HasKey(x => new { x.VeterinerId, x.HizmetId });
 
 		b.Entity<Hizmet>().HasIndex(x => new { x.KlinikId, x.HizmetTanimiId }).IsUnique();

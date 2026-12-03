@@ -27,7 +27,7 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 
 		var gun = tarih.DayOfWeek;
 		var vets = await db.Veterinerler
-			.Where(v => v.KlinikId == hizmet.KlinikId && v.VeterinerHizmetler.Any(x => x.HizmetId == hizmetId))
+			.Where(v => v.Aktif && v.KlinikId == hizmet.KlinikId && v.VeterinerHizmetler.Any(x => x.HizmetId == hizmetId))
 			.Include(v => v.MusaitlikSaatleri.Where(m => m.Gun == gun)).ToListAsync();
 
 		var gunBas = tarih.ToDateTime(TimeOnly.MinValue);
@@ -74,6 +74,7 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		var vet = await db.Veterinerler.Include(v => v.VeterinerHizmetler).Include(v => v.MusaitlikSaatleri)
 			.FirstOrDefaultAsync(v => v.Id == dto.VeterinerId);
 		if (vet == null) return Sonuc<int>.Fail("Veteriner bulunamadı.");
+		if (!vet.Aktif) return Sonuc<int>.Fail("Bu hekim artık randevu almıyor.");
 		if (vet.KlinikId != hizmet.KlinikId)
 			return Sonuc<int>.Fail($"Bu hekim '{hizmet.Klinik!.Ad}' kliniğinde çalışmıyor.");
 		if (!vet.VeterinerHizmetler.Any(x => x.HizmetId == hizmet.Id))
@@ -183,3 +184,4 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return Sonuc.Ok();
 	}
 }
+

@@ -499,6 +499,9 @@ namespace Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("KlinikId")
                         .HasColumnType("integer");
 
