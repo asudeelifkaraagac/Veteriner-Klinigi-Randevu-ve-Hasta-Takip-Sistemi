@@ -500,7 +500,9 @@ namespace Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<bool>("Aktif")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("KlinikId")
                         .HasColumnType("integer");

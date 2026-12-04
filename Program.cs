@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
@@ -21,20 +22,31 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 	.AddEntityFrameworkStores<ApplicationDbContext>()
 	.AddDefaultTokenProviders();
 
-builder.Services.ConfigureApplicationCookie(o =>
-{
-	o.LoginPath = "/Account/Login";
-	o.AccessDeniedPath = "/Account/AccessDenied";
-});
-	
-
 builder.Services.AddScoped<KlinikOneriService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
 builder.Services.AddScoped<RaporService>();
 
-builder.Services.AddControllersWithViews();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+	o.LoginPath = "/Account/Login";
+	o.AccessDeniedPath = "/Account/AccessDenied";
+	o.Events.OnRedirectToLogin = ctx =>
+	{
+		if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 401;
+		else ctx.Response.Redirect(ctx.RedirectUri);
+		return Task.CompletedTask;
+	};
+	o.Events.OnRedirectToAccessDenied = ctx =>
+	{
+		if (ctx.Request.Path.StartsWithSegments("/api")) ctx.Response.StatusCode = 403;
+		else ctx.Response.Redirect(ctx.RedirectUri);
+		return Task.CompletedTask;
+	};
+});
 
+builder.Services.AddControllersWithViews()
+	.AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
