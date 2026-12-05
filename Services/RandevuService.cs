@@ -6,13 +6,15 @@ namespace VetKlinik.Services;
 
 public interface IRandevuService
 {
-	Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih);
+	Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih, int? haricRandevuId = null);
 	Task<Sonuc<int>> OlusturAsync(string userId, RandevuOlusturDto dto);
 	Task<List<RandevuDto>> ListeAsync(string userId, string rol);
 	Task<RandevuDto?> GetirAsync(int id, string userId, string rol);
 	Task<Sonuc> OnaylaAsync(int id, string userId, string rol);
 	Task<Sonuc> ReddetAsync(int id, string userId, string rol, string? neden);
 	Task<Sonuc> MuayeneNotuGirAsync(int id, string userId, string rol, string not);
+	Task<Sonuc> GuncelleAsync(int id, string userId, string rol, int veterinerId, DateTime baslangic);
+	Task<Sonuc> IptalEtAsync(int id, string userId, string rol);
 }
 
 public class RandevuService(ApplicationDbContext db) : IRandevuService
@@ -20,7 +22,7 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 	const int AdimDk = 15;
 	static readonly RandevuDurum[] Aktif = { RandevuDurum.Bekliyor, RandevuDurum.Onaylandi, RandevuDurum.Tamamlandi };
 
-	public async Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih)
+	public async Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih, int? haricRandevuId = null)
 	{
 		var hizmet = await db.Hizmetler.Include(h => h.Klinik).FirstOrDefaultAsync(h => h.Id == hizmetId);
 		if (hizmet == null) return new();
@@ -34,7 +36,8 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		var gunSon = gunBas.AddDays(1);
 		var ids = vets.Select(v => v.Id).ToList();
 		var dolu = await db.Randevular
-			.Where(r => ids.Contains(r.VeterinerId) && Aktif.Contains(r.Durum) && r.Baslangic < gunSon && r.Bitis > gunBas)
+			.Where(r => ids.Contains(r.VeterinerId) && Aktif.Contains(r.Durum)
+					 && r.Baslangic < gunSon && r.Bitis > gunBas && r.Id != haricRandevuId)
 			.Select(r => new { r.VeterinerId, r.Baslangic, r.Bitis }).ToListAsync();
 
 		var k = hizmet.Klinik!;
@@ -101,8 +104,51 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return Sonuc<int>.Ok(r.Id);
 	}
 
+	public async Task<Sonuc> GuncelleAsync(int id, string userId, string rol, int veterinerId, DateTime baslangic)
+	{
+		if (rol != Roller.Uye && rol != Roller.Admin) return Sonuc.Fail("Bu işlem için yetkiniz yok.");
+		var r = await db.Randevular.Gorunen(userId, rol)
+			.Include(x => x.Hizmet!).ThenInclude(h => h.Klinik)
+			.FirstOrDefaultAsync(x => x.Id == id);
+		if (r == null) return Sonuc.Fail("Randevu bulunamadı.");
+
+		var izinli = r.Durum == RandevuDurum.Bekliyor || (rol == Roller.Admin && r.Durum == RandevuDurum.Onaylandi);
+		if (!izinli) return Sonuc.Fail("Bu durumdaki randevu düzenlenemez.");
+
+		var vet = await db.Veterinerler.Include(v => v.VeterinerHizmetler).Include(v => v.MusaitlikSaatleri)
+			.FirstOrDefaultAsync(v => v.Id == veterinerId);
+		if (vet == null || !vet.Aktif) return Sonuc.Fail("Veteriner bulunamadı veya aktif değil.");
+		if (vet.KlinikId != r.Hizmet!.KlinikId) return Sonuc.Fail("Bu hekim hizmetin verildiği klinikte çalışmıyor.");
+		if (!vet.VeterinerHizmetler.Any(x => x.HizmetId == r.HizmetId)) return Sonuc.Fail($"{vet.AdSoyad} bu hizmeti vermiyor.");
+
+		var bit = baslangic.AddMinutes(r.SureDakika);
+		var neden = await CakismaNedeniAsync(vet, r.Hizmet.Klinik!, r.EvcilHayvanId, baslangic, bit, r.Id);
+		if (neden != null) return Sonuc.Fail(neden);
+
+		r.VeterinerId = vet.Id;
+		r.Baslangic = baslangic;
+		r.Bitis = bit;
+		if (rol == Roller.Uye) { r.Durum = RandevuDurum.Bekliyor; r.RedNedeni = null; }  // üye değiştirirse yeniden onay
+		await db.SaveChangesAsync();
+		return Sonuc.Ok();
+	}
+
+	public async Task<Sonuc> IptalEtAsync(int id, string userId, string rol)
+	{
+		if (rol != Roller.Uye && rol != Roller.Admin) return Sonuc.Fail("Bu işlem için yetkiniz yok.");
+		var r = await db.Randevular.Gorunen(userId, rol).FirstOrDefaultAsync(x => x.Id == id);
+		if (r == null) return Sonuc.Fail("Randevu bulunamadı.");
+
+		var izinli = rol == Roller.Admin ? r.Durum != RandevuDurum.Tamamlandi : r.Durum == RandevuDurum.Bekliyor;
+		if (!izinli) return Sonuc.Fail("Bu durumdaki randevu silinemez.");
+
+		db.Randevular.Remove(r);
+		await db.SaveChangesAsync();
+		return Sonuc.Ok();
+	}
+
 	// Uygun değilse nedenini döner, uygunsa null
-	async Task<string?> CakismaNedeniAsync(Veteriner vet, Klinik klinik, int hayvanId, DateTime bas, DateTime bit)
+	async Task<string?> CakismaNedeniAsync(Veteriner vet, Klinik klinik, int hayvanId, DateTime bas, DateTime bit, int? haricId = null)
 	{
 		if (bas <= DateTime.Now) return "Geçmiş bir zamana randevu alınamaz.";
 		if (bas.Date != bit.Date) return "Randevu gün sınırını aşamaz.";
@@ -116,12 +162,12 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 			return $"{vet.AdSoyad} bu gün/saat aralığında müsait değil.";
 
 		var hekimCakisma = await db.Randevular.FirstOrDefaultAsync(r => r.VeterinerId == vet.Id
-			&& Aktif.Contains(r.Durum) && bas < r.Bitis && bit > r.Baslangic);
+			&& Aktif.Contains(r.Durum) && bas < r.Bitis && bit > r.Baslangic && r.Id != haricId);
 		if (hekimCakisma != null)
 			return $"{vet.AdSoyad}'in {hekimCakisma.Baslangic:HH:mm}-{hekimCakisma.Bitis:HH:mm} arasında başka randevusu var.";
 
 		var hayvanCakisma = await db.Randevular.AnyAsync(r => r.EvcilHayvanId == hayvanId
-			&& Aktif.Contains(r.Durum) && bas < r.Bitis && bit > r.Baslangic);
+			&& Aktif.Contains(r.Durum) && bas < r.Bitis && bit > r.Baslangic && r.Id != haricId);
 		if (hayvanCakisma) return "Bu evcil hayvanın aynı saatte başka bir randevusu var.";
 
 		return null;
@@ -184,4 +230,3 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return Sonuc.Ok();
 	}
 }
-

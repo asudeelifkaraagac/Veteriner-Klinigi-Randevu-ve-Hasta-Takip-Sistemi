@@ -50,4 +50,22 @@
         <button class="btn btn-primary">Kaydet ve Tamamla</button>
     </form>
 }
+
+@{
+    var admin = User.IsInRole("Admin");
+    var duzenle = (User.IsInRole("Uye") && Model.Durum == RandevuDurum.Bekliyor)
+               || (admin && (Model.Durum == RandevuDurum.Bekliyor || Model.Durum == RandevuDurum.Onaylandi));
+    var sil = (User.IsInRole("Uye") && Model.Durum == RandevuDurum.Bekliyor)
+           || (admin && Model.Durum != RandevuDurum.Tamamlandi);
+}
+@if (duzenle)
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Saati Değiştir</a>
+}
+@if (sil)
+{
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Randevu silinsin mi?')">
+        <button class="btn btn-outline-danger">@(admin ? "Sil" : "İptal Et")</button>
+    </form>
+}
 <a asp-action="Index" class="btn btn-link">Listeye dön</a>

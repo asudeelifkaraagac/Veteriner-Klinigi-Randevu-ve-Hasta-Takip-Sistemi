@@ -2,9 +2,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using VetKlinik.Data;
-using VetKlinik.Services;
 using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+using VetKlinik.Models;
+using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
@@ -41,9 +42,48 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 		return Json(new { tek = sonuc.TekKlinik, secenekler = await oneri.SecenekleriAsync(ids) });
 	}
 
-	[Authorize(Roles = "Uye")]
-	public async Task<IActionResult> Saatler(int hizmetId, DateOnly tarih) =>
-		Json(await rs.UygunSaatlerAsync(hizmetId, tarih));
+	[Authorize(Roles = "Uye,Admin")]
+	public async Task<IActionResult> Saatler(int hizmetId, DateOnly tarih, int? haricId) =>
+	Json(await rs.UygunSaatlerAsync(hizmetId, tarih, haricId));
+
+	[Authorize(Roles = "Uye,Admin")]
+	public async Task<IActionResult> Edit(int id)
+	{
+		var r = await db.Randevular.Gorunen(UserId, Rol)
+			.Include(x => x.EvcilHayvan).Include(x => x.Veteriner)
+			.Include(x => x.Hizmet!).ThenInclude(h => h.HizmetTanimi)
+			.FirstOrDefaultAsync(x => x.Id == id);
+		if (r == null) return NotFound();
+		if (!(r.Durum == RandevuDurum.Bekliyor || (Rol == Roller.Admin && r.Durum == RandevuDurum.Onaylandi)))
+		{
+			TempData["Hata"] = "Bu durumdaki randevu düzenlenemez.";
+			return RedirectToAction(nameof(Details), new { id });
+		}
+		return View(r);
+	}
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Uye,Admin")]
+	public async Task<IActionResult> Edit(int id, int veterinerId, string? baslangic)
+	{
+		if (!DateTime.TryParse(baslangic, CultureInfo.InvariantCulture, DateTimeStyles.None, out var b))
+		{
+			TempData["Hata"] = "Lütfen bir saat seçin.";
+			return RedirectToAction(nameof(Edit), new { id });
+		}
+		var s = await rs.GuncelleAsync(id, UserId, Rol, veterinerId, b);
+		if (!s.Basarili) { TempData["Hata"] = s.Hata; return RedirectToAction(nameof(Edit), new { id }); }
+		TempData["Basari"] = "Randevu güncellendi.";
+		return RedirectToAction(nameof(Details), new { id });
+	}
+
+	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Uye,Admin")]
+	public async Task<IActionResult> Delete(int id)
+	{
+		var s = await rs.IptalEtAsync(id, UserId, Rol);
+		if (!s.Basarili) { TempData["Hata"] = s.Hata; return RedirectToAction(nameof(Details), new { id }); }
+		TempData["Basari"] = "Randevu silindi.";
+		return RedirectToAction(nameof(Index));
+	}
 
 	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Uye")]
 	public async Task<IActionResult> Create(int evcilHayvanId, int hizmetId, int veterinerId, string? baslangic)

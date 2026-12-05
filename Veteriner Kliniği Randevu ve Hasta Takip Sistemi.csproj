@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi</RootNamespace>
+    <RootNamespace>VetKlinik</RootNamespace>
     <UserSecretsId>6c310cf1-e8b9-4f1f-8435-b6bd0d1187c2</UserSecretsId>
   </PropertyGroup>
 

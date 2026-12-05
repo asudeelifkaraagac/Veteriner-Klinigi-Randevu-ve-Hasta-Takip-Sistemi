@@ -1,0 +1,44 @@
+﻿@model VetKlinik.Models.Randevu
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+}
+<h2>Randevu Düzenle</h2>
+<dl class="row col-lg-8">
+    <dt class="col-sm-3">Hayvan</dt>
+    <dd class="col-sm-9">@Model.EvcilHayvan?.Ad</dd>
+    <dt class="col-sm-3">Hizmet</dt>
+    <dd class="col-sm-9">@Model.Hizmet?.HizmetTanimi?.Ad (@Model.SureDakika dk)</dd>
+    <dt class="col-sm-3">Şu anki</dt>
+    <dd class="col-sm-9">@Model.Veteriner?.AdSoyad, @Model.Baslangic.ToString("dd.MM.yyyy HH:mm")</dd>
+</dl>
+<form method="post" class="col-lg-9">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="veterinerId" id="veterinerId" />
+    <input type="hidden" name="baslangic" id="baslangic" />
+    <div class="d-flex gap-2 mb-2">
+        <input type="date" id="tarih" class="form-control w-auto" value="@Model.Baslangic.ToString("yyyy-MM-dd")" />
+        <button type="button" id="saatBtn" class="btn btn-outline-primary">Uygun saatleri getir</button>
+    </div>
+    <div id="saatler" class="mb-3"></div>
+    <button class="btn btn-primary" id="gonder" disabled>Kaydet</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">İptal</a>
+</form>
+@section Scripts {
+    <script>
+        const esc = s => $("<span>").text(s).html();
+        $("#saatBtn").on("click", function () {
+            $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);
+            $.getJSON("@Url.Action("Saatler")", { hizmetId: @Model.HizmetId, tarih: $("#tarih").val(), haricId: @Model.Id }, function (liste) {
+                if (!liste.length) { $("#saatler").html('<div class="text-danger">Bu tarihte uygun saat yok.</div>'); return; }
+                $("#saatler").html(liste.map(v => `<div class="mb-2"><div class="fw-semibold">${esc(v.veterinerAd)}</div>` +
+                    v.saatler.map(s => `<button type="button" class="btn btn-sm btn-outline-secondary me-1 mb-1 saat" data-vet="${v.veterinerId}" data-t="${s}">${s.slice(11, 16)}</button>`).join("") + "</div>").join(""));
+            });
+        });
+        $("#saatler").on("click", ".saat", function () {
+            $(".saat").removeClass("btn-primary").addClass("btn-outline-secondary");
+            $(this).removeClass("btn-outline-secondary").addClass("btn-primary");
+            $("#veterinerId").val($(this).data("vet")); $("#baslangic").val($(this).data("t"));
+            $("#gonder").prop("disabled", false);
+        });
+    </script>
+}
