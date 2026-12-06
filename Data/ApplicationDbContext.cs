@@ -18,6 +18,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 	public DbSet<EvcilHayvan> EvcilHayvanlar => Set<EvcilHayvan>();
 	public DbSet<AsiKaydi> AsiKayitlari => Set<AsiKaydi>();
 	public DbSet<Randevu> Randevular => Set<Randevu>();
+	public DbSet<ApiToken> ApiTokenlari => Set<ApiToken>();
 
 	protected override void ConfigureConventions(ModelConfigurationBuilder b)
 	{
@@ -45,5 +46,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 		b.Entity<HayvanSahibi>().HasIndex(x => x.UserId).IsUnique();
 		b.Entity<Veteriner>().HasIndex(x => x.UserId);
 		b.Entity<Randevu>().HasIndex(x => new { x.VeterinerId, x.Baslangic, x.Bitis });
+
+		b.Entity<ApiToken>().HasIndex(x => x.TokenHash).IsUnique();
+		b.Entity<ApiToken>().HasIndex(x => x.UserId).IsUnique();
 	}
 }

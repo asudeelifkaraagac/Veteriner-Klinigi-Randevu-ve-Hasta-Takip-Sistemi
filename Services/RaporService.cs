@@ -17,19 +17,22 @@ public class RaporService(ApplicationDbContext db)
 		if (bas != null) { var d = bas.Value.ToDateTime(TimeOnly.MinValue); q = q.Where(r => r.Baslangic >= d); }
 		if (bit != null) { var d = bit.Value.AddDays(1).ToDateTime(TimeOnly.MinValue); q = q.Where(r => r.Baslangic < d); }
 
-		var tam = q.Where(r => r.Durum == RandevuDurum.Tamamlandi);   // ciro = tamamlanan randevular
+		var tam = await q.Where(r => r.Durum == RandevuDurum.Tamamlandi)
+			.Select(r => new { Klinik = r.Hizmet!.Klinik!.Ad, Hizmet = r.Hizmet.HizmetTanimi!.Ad, Hekim = r.Veteriner!.AdSoyad, r.Ucret })
+			.ToListAsync();
 
 		return new PanelDto(
-			await tam.SumAsync(r => (decimal?)r.Ucret) ?? 0,
+			tam.Sum(x => x.Ucret),
 			await q.Where(r => r.Durum == RandevuDurum.Onaylandi).SumAsync(r => (decimal?)r.Ucret) ?? 0,
 			await q.GroupBy(r => r.Durum).Select(g => new DurumSayi(g.Key, g.Count())).ToListAsync(),
-			await tam.GroupBy(r => r.Hizmet!.Klinik!.Ad).Select(g => new CiroSatir(g.Key, g.Count(), g.Sum(x => x.Ucret)))
-				.OrderByDescending(x => x.Ciro).ToListAsync(),
-			await tam.GroupBy(r => r.Hizmet!.HizmetTanimi!.Ad).Select(g => new CiroSatir(g.Key, g.Count(), g.Sum(x => x.Ucret)))
-				.OrderByDescending(x => x.Ciro).ToListAsync(),
-			await tam.GroupBy(r => r.Veteriner!.AdSoyad).Select(g => new CiroSatir(g.Key, g.Count(), g.Sum(x => x.Ucret)))
-				.OrderByDescending(x => x.Ciro).ToListAsync());
+			Grupla(tam, x => x.Klinik, x => x.Ucret),
+			Grupla(tam, x => x.Hizmet, x => x.Ucret),
+			Grupla(tam, x => x.Hekim, x => x.Ucret));
 	}
+
+	static List<CiroSatir> Grupla<T>(List<T> liste, Func<T, string> anahtar, Func<T, decimal> ucret) =>
+		liste.GroupBy(anahtar).Select(g => new CiroSatir(g.Key, g.Count(), g.Sum(ucret)))
+			 .OrderByDescending(x => x.Ciro).ToList();
 
 	public async Task<List<HizmetOzetDto>> HizmetOzetAsync(DateOnly? bas, DateOnly? bit)
 	{
@@ -37,10 +40,12 @@ public class RaporService(ApplicationDbContext db)
 		if (bas != null) { var d = bas.Value.ToDateTime(TimeOnly.MinValue); q = q.Where(r => r.Baslangic >= d); }
 		if (bit != null) { var d = bit.Value.AddDays(1).ToDateTime(TimeOnly.MinValue); q = q.Where(r => r.Baslangic < d); }
 
-		return await q.GroupBy(r => r.Hizmet!.HizmetTanimi!.Ad)
+		var satirlar = await q.Select(r => new { Hizmet = r.Hizmet!.HizmetTanimi!.Ad, r.Durum, r.Ucret }).ToListAsync();
+
+		return satirlar.GroupBy(x => x.Hizmet)
 			.Select(g => new HizmetOzetDto(g.Key, g.Count(),
 				g.Count(x => x.Durum == RandevuDurum.Tamamlandi),
-				g.Sum(x => x.Durum == RandevuDurum.Tamamlandi ? x.Ucret : 0m)))
-			.OrderByDescending(x => x.Ciro).ToListAsync();
+				g.Where(x => x.Durum == RandevuDurum.Tamamlandi).Sum(x => x.Ucret)))
+			.OrderByDescending(x => x.Ciro).ToList();
 	}
 }

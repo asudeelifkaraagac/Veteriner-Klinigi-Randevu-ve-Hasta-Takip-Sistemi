@@ -29,6 +29,7 @@
                         
                         @if (User.Identity?.IsAuthenticated == true)
                         {
+                            <li class="nav-item"><a class="nav-link text-dark" asp-controller="ApiAnahtarlari" asp-action="Index">MCP Anahtarı</a></li>
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a></li>
                             <li class="nav-item"><a class="nav-link text-dark" asp-controller="Randevular" asp-action="Index">Randevular</a></li>
 

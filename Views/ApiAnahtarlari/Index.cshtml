@@ -1,0 +1,15 @@
+﻿@model VetKlinik.Models.ApiToken?
+@{
+    ViewData["Title"] = "MCP Anahtarı";
+}
+<h2>MCP Anahtarı</h2>
+<p>Yapay zekâ asistanınızın (MCP istemcisi) hesabınız adına işlem yapabilmesi için kişisel anahtar. Anahtar yalnızca sizin verilerinize erişir.</p>
+@if (Model != null)
+{
+    <p>Aktif anahtar var (oluşturulma: @Model.OlusturmaZamani.ToString("dd.MM.yyyy HH:mm")). Güvenlik için anahtar tekrar gösterilmez.</p>
+    <form asp-action="Iptal" method="post" class="d-inline"><button class="btn btn-outline-danger">Anahtarı İptal Et</button></form>
+}
+<form asp-action="Olustur" method="post" class="d-inline">
+    <button class="btn btn-primary">@(Model == null ? "Anahtar Oluştur" : "Yeni Anahtar Oluştur (eskisi geçersiz olur)")</button>
+</form>
+<p class="mt-3 text-muted">MCP adresi: <code>@($"{Context.Request.Scheme}://{Context.Request.Host}/mcp")</code></p>

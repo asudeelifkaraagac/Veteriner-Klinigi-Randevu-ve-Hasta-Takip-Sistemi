@@ -12,6 +12,18 @@ public record SecenekDto(int HizmetId, int TanimId, string HizmetAd, int KlinikI
 
 public class KlinikOneriService(ApplicationDbContext db)
 {
+
+	public Task<List<SecenekDto>> TumHizmetlerAsync() =>
+		db.Hizmetler.OrderBy(h => h.Klinik!.Ad).ThenBy(h => h.HizmetTanimi!.Ad)
+		  .Select(h => new SecenekDto(h.Id, h.HizmetTanimiId, h.HizmetTanimi!.Ad, h.KlinikId, h.Klinik!.Ad, h.SureDakika, h.Ucret))
+		  .ToListAsync();
+
+	public async Task<List<int>> TanimIdleriAsync(IEnumerable<string> adlar)
+	{
+		var a = adlar.Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToList();
+		var hepsi = await db.HizmetTanimlari.Select(t => new { t.Id, t.Ad }).ToListAsync();
+		return hepsi.Where(t => a.Any(x => t.Ad.ToLowerInvariant().Contains(x))).Select(t => t.Id).ToList();
+	}
 	public Task<List<SecenekDto>> SecenekleriAsync(List<int> tanimIdleri) =>
 	db.Hizmetler.Where(h => tanimIdleri.Contains(h.HizmetTanimiId))
 	  .OrderBy(h => h.HizmetTanimi!.Ad).ThenBy(h => h.Klinik!.Ad)

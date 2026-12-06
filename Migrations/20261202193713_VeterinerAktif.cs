@@ -15,7 +15,7 @@ namespace Veteriner_Kliniği_Randevu_ve_Hasta_Takip_Sistemi.Migrations
                 table: "Veterinerler",
                 type: "boolean",
                 nullable: false,
-                defaultValue: false);
+                defaultValue: true);
         }
 
         /// <inheritdoc />

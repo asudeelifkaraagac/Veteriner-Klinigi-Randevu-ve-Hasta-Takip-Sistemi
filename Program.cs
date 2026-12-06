@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
 using VetKlinik.Data;
 using VetKlinik.Services;
 
@@ -22,9 +23,19 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 	.AddEntityFrameworkStores<ApplicationDbContext>()
 	.AddDefaultTokenProviders();
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Kullanici>();
+builder.Services.AddAuthentication()
+	.AddScheme<AuthenticationSchemeOptions, ApiTokenHandler>(ApiTokenHandler.Sema, null);
+
+builder.Services.AddMcpServer()
+	.WithHttpTransport(o => o.Stateless = true)
+	.WithToolsFromAssembly();
+
 builder.Services.AddScoped<KlinikOneriService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
+builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<RaporService>();
 
 builder.Services.ConfigureApplicationCookie(o =>
@@ -61,12 +72,16 @@ if (!app.Environment.IsDevelopment())
 	app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseStaticFiles(); //yğklenen fotolar için
 app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapMcp("/mcp").RequireAuthorization(p => p
+	.AddAuthenticationSchemes(ApiTokenHandler.Sema)
+	.RequireAuthenticatedUser());
 
 app.MapStaticAssets();
 

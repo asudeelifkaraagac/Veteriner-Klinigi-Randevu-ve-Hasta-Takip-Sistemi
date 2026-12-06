@@ -1,0 +1,9 @@
+﻿@model string
+@{
+	ViewData["Title"] = "Anahtar Oluşturuldu";
+}
+<h2>Anahtarınız</h2>
+<div class="alert alert-warning">Bu anahtar yalnızca <b>şimdi</b> gösterilir. Kopyalayın ve kimseyle paylaşmayın.</div>
+<input class="form-control mb-3" readonly value="@Model" onclick="this.select()" />
+<p>İstemcide şu başlığı kullanın: <code>Authorization: Bearer @Model</code></p>
+<a asp-action="Index" class="btn btn-link">Geri</a>
