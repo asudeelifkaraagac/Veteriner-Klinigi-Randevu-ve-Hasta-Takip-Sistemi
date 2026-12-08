@@ -1,8 +1,76 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<VetKlinik.Models.Klinik>
+@{
+    ViewData["Title"] = "Anasayfa";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="vk-hero text-center">
+    <h1>Vet Klinik</h1>
+    <p class="alt mb-4">Dostunuzun Sağlığı Güvenilir Ellerde</p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+        @if (User.IsInRole("Uye"))
+        {
+            <a class="btn btn-primary btn-lg px-4" asp-controller="Randevular" asp-action="Create">Randevu Al</a>
+            <a class="btn btn-outline-primary btn-lg px-4" asp-controller="EvcilHayvanlar" asp-action="Index">Hayvanlarım</a>
+        }
+        else if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-primary btn-lg px-4" asp-controller="Randevular" asp-action="Index">Randevular</a>
+        }
+        else
+        {
+            <a class="btn btn-primary btn-lg px-4" asp-controller="Account" asp-action="Register">Hemen Üye Ol</a>
+            <a class="btn btn-outline-primary btn-lg px-4" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+        }
+    </div>
+</section>
+
+<h2 class="text-center">Neden Vet Klinik?</h2>
+<div class="row g-4 text-center mb-5">
+    <div class="col-md-4">
+        <div class="vk-ikon mb-3">🩺</div><h5>Uzman Hekimler</h5>
+        <p class="text-muted small">Cerrahi, poliklinik ve bakım alanlarında uzmanlaşmış kadro.</p>
+    </div>
+    <div class="col-md-4">
+        <div class="vk-ikon mb-3">📅</div><h5>Kolay Randevu</h5>
+        <p class="text-muted small">İhtiyacınızı seçin, sistem kliniği ve boş saatleri önersin.</p>
+    </div>
+    <div class="col-md-4">
+        <div class="vk-ikon mb-3">💉</div><h5>Aşı Takibi</h5>
+        <p class="text-muted small">Aşı geçmişi ve yaklaşan aşı tarihleri tek ekranda.</p>
+    </div>
+</div>
+
+<h2 class="text-center">Kliniklerimiz</h2>
+<div class="row g-4 mb-5">
+    @foreach (var k in Model)
+    {
+        var uzmanlik = k.Hizmetler.Select(h => h.HizmetTanimi!.Ad).Where(a => a != "Aşı Uygulaması").OrderBy(a => a).ToList();
+        <div class="col-md-4">
+            <div class="card vk-klinik h-100">
+                <div class="vk-klinik-ust"><span class="vk-klinik-ad">@k.Ad</span></div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted small mb-2">📍 @k.Adres · 📞 @k.Telefon<br />🕘 @k.AcilisSaati.ToString("HH:mm") - @k.KapanisSaati.ToString("HH:mm")</p>
+                    <div class="mb-3">
+                        @foreach (var a in uzmanlik.Take(5))
+                        {
+                            <span class="badge vk-badge me-1 mb-1">@a</span>
+                        }
+                        @if (uzmanlik.Count > 5)
+                        {
+                            <span class="badge vk-badge mb-1">+@(uzmanlik.Count - 5)</span>
+                        }
+                    </div>
+                    <p class="small text-muted mt-auto mb-0">Aşı uygulaması tüm kliniklerimizde yapılır.</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<h2 class="text-center">Nasıl Çalışır?</h2>
+<div class="row g-4 text-center mb-4">
+    <div class="col-md-3"><div class="vk-adim mb-2">1</div><h6>Üye olun</h6><p class="small text-muted">Hesabınızı oluşturun, evcil dostlarınızı ekleyin.</p></div>
+    <div class="col-md-3"><div class="vk-adim mb-2">2</div><h6>İhtiyacınızı seçin</h6><p class="small text-muted">Size uygun kliniği sistem önerir.</p></div>
+    <div class="col-md-3"><div class="vk-adim mb-2">3</div><h6>Saat belirleyin</h6><p class="small text-muted">Hekimin boş saatlerinden birini seçin.</p></div>
+    <div class="col-md-3"><div class="vk-adim mb-2">4</div><h6>Onay alın</h6><p class="small text-muted">Randevunuz hekim onayıyla kesinleşir.</p></div>
 </div>

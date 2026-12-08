@@ -1,0 +1,74 @@
+﻿<button id="sohbetAc" class="vk-sohbet-btn" type="button" aria-label="Asistan">💬</button>
+<div id="sohbetKutu" class="vk-sohbet d-none">
+    <div class="vk-sohbet-baslik">
+        <span>🐾 Vet Asistan</span>
+        <button type="button" id="sohbetKapat" class="btn-close btn-close-white" aria-label="Kapat"></button>
+    </div>
+    <div id="sohbetListe" class="vk-sohbet-liste"></div>
+    <form id="sohbetForm" class="vk-sohbet-form">
+        <input id="sohbetMetin" class="form-control" maxlength="500" placeholder="Mesajınızı yazın..." autocomplete="off" />
+        <button class="btn btn-primary">Gönder</button>
+    </form>
+</div>
+
+<script>
+    (function () {
+        const kutu = document.getElementById('sohbetKutu'), liste = document.getElementById('sohbetListe');
+        const form = document.getElementById('sohbetForm'), metin = document.getElementById('sohbetMetin');
+        const gecmis = [];
+        const H = { 'Content-Type': 'application/json' };
+
+        function ekle(rol, txt, kaydet = true) {
+            const d = document.createElement('div');
+            d.className = 'vk-msg ' + (rol === 'user' ? 'vk-msg-user' : 'vk-msg-bot');
+            d.textContent = txt;
+            liste.appendChild(d);
+            liste.scrollTop = liste.scrollHeight;
+            if (kaydet) gecmis.push({ rol: rol, metin: txt });
+            return d;
+        }
+
+        function onayKutusu(b) {
+            const d = document.createElement('div');
+            d.className = 'vk-msg vk-msg-bot';
+            const ok = Object.assign(document.createElement('button'), { textContent: 'Onayla', className: 'btn btn-sm btn-primary me-1' });
+            const iptal = Object.assign(document.createElement('button'), { textContent: 'Vazgeç', className: 'btn btn-sm btn-outline-primary' });
+            d.append(ok, iptal);
+            liste.appendChild(d);
+            ok.onclick = async () => {
+                d.remove();
+                const r = await fetch('/api/sohbet/onayla', { method: 'POST', headers: H, body: JSON.stringify(b) });
+                if (!r.ok) { ekle('model', 'İşlem yapılamadı.'); return; }
+                const o = await r.json();
+                let s = o.sonuc;
+                try { const j = JSON.parse(s); s = j.hata ? '❌ ' + j.hata : '✅ İşlem tamamlandı. Randevularım sayfasından görebilirsiniz.'; } catch { }
+                ekle('model', s);
+            };
+            iptal.onclick = () => { d.remove(); ekle('model', 'İşlem iptal edildi.'); };
+        }
+
+        document.getElementById('sohbetAc').onclick = () => {
+            kutu.classList.toggle('d-none');
+            if (!liste.children.length)
+                ekle('model', 'Merhaba! Uygun saatler, aşı takvimi veya randevu konusunda yardımcı olabilirim.', false);
+        };
+        document.getElementById('sohbetKapat').onclick = () => kutu.classList.add('d-none');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const t = metin.value.trim();
+            if (!t) return;
+            metin.value = '';
+            ekle('user', t);
+            const bekle = ekle('model', '…', false);
+            try {
+                const r = await fetch('/api/sohbet', { method: 'POST', headers: H, body: JSON.stringify({ mesajlar: gecmis }) });
+                if (r.status === 401) { bekle.textContent = 'Oturum süresi doldu, tekrar giriş yapın.'; return; }
+                const o = await r.json();
+                bekle.remove();
+                ekle('model', o.yanit);
+                if (o.bekleyen) onayKutusu(o.bekleyen);
+            } catch { bekle.textContent = 'Bağlantı hatası.'; }
+        };
+    })();
+</script>

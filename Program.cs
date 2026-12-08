@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Services;
 
@@ -21,6 +23,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 	o.Password.RequireLowercase = false;
 })
 	.AddEntityFrameworkStores<ApplicationDbContext>()
+	.AddErrorDescriber<TurkceIdentityErrorDescriber>()
 	.AddDefaultTokenProviders();
 
 builder.Services.AddHttpContextAccessor();
@@ -37,6 +40,7 @@ builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<RaporService>();
+builder.Services.AddHttpClient<SohbetServisi>(c => c.Timeout = TimeSpan.FromSeconds(30));
 
 builder.Services.ConfigureApplicationCookie(o =>
 {
@@ -56,9 +60,32 @@ builder.Services.ConfigureApplicationCookie(o =>
 	};
 });
 
-builder.Services.AddControllersWithViews()
+builder.Services.AddControllersWithViews(o =>
+{
+	o.ModelMetadataDetailsProviders.Add(new TurkceDogrulama());
+	var m = o.ModelBindingMessageProvider;
+	m.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+	m.SetMissingBindRequiredValueAccessor(n => $"{n} değeri eksik.");
+	m.SetMissingKeyOrValueAccessor(() => "Bir değer gerekli.");
+	m.SetAttemptedValueIsInvalidAccessor((v, n) => $"'{v}' değeri {n} alanı için geçersiz.");
+	m.SetUnknownValueIsInvalidAccessor(n => $"{n} alanı için girilen değer geçersiz.");
+	m.SetNonPropertyAttemptedValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
+	m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Girilen değer geçersiz.");
+	m.SetValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
+	m.SetValueMustBeANumberAccessor(n => $"{n} alanı sayı olmalıdır.");
+	m.SetNonPropertyValueMustBeANumberAccessor(() => "Geçerli bir sayı girin.");
+})
 	.AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 var app = builder.Build();
+
+var tr = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+	DefaultRequestCulture = new RequestCulture(tr),
+	SupportedCultures = [tr],
+	SupportedUICultures = [tr]
+});
 
 using (var scope = app.Services.CreateScope())
 {
@@ -70,10 +97,10 @@ if (!app.Environment.IsDevelopment())
 {
 	app.UseExceptionHandler("/Home/Error");
 	app.UseHsts();
+	app.UseHttpsRedirection();
 }
 
-if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
-app.UseStaticFiles(); //yğklenen fotolar için
+app.UseStaticFiles(); // yüklenen fotoğraflar için
 app.UseRouting();
 
 app.UseAuthentication();
@@ -89,6 +116,5 @@ app.MapControllerRoute(
 	name: "default",
 	pattern: "{controller=Home}/{action=Index}/{id?}")
 	.WithStaticAssets();
-
 
 app.Run();
