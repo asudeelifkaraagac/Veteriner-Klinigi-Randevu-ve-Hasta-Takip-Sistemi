@@ -83,11 +83,26 @@ h1, h2, h3, .navbar-brand {
     }
 
 /* Butonlar */
+
 .btn {
+    --bs-btn-font-size: .9rem;
+    --bs-btn-padding-y: .5rem;
+    --bs-btn-padding-x: 1.1rem;
     text-transform: uppercase;
     letter-spacing: .4px;
-    font-size: .85rem;
     border-radius: .35rem;
+}
+
+.btn-sm {
+    --bs-btn-font-size: .78rem;
+    --bs-btn-padding-y: .3rem;
+    --bs-btn-padding-x: .7rem;
+}
+
+.btn-lg {
+    --bs-btn-font-size: 1rem;
+    --bs-btn-padding-y: .65rem;
+    --bs-btn-padding-x: 1.6rem;
 }
 
 .btn-primary {
@@ -332,4 +347,74 @@ h2 {
     gap: .4rem;
     padding: .6rem;
     border-top: 1px solid #f0dcdf;
+}
+
+.d-flex.justify-content-between > .btn {
+    align-self: flex-start;
+}
+
+.vk-navbar .nav-link {
+    white-space: nowrap;
+    font-size: .8rem;
+    padding: .4rem .65rem !important;
+    letter-spacing: .3px;
+}
+
+.vk-kullanici {
+    display: inline-block;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+.btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+    color: var(--bs-btn-color);
+}
+
+.vk-navbar .btn-primary {
+    --bs-btn-color: var(--vk-primary-dark);
+    --bs-btn-hover-color: var(--vk-primary-dark);
+    --bs-btn-active-color: var(--vk-primary-dark);
+}
+
+/* Klinik kartlarında hizmet etiketleri */
+.vk-alt-baslik {
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--vk-primary-dark);
+    margin-bottom: .4rem;
+}
+
+.vk-badge {
+    white-space: normal;
+    text-align: left;
+}
+
+/* Ana sayfa slider */
+.vk-slider {
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 .5rem 1.2rem rgba(201, 133, 143, .25);
+}
+
+    .vk-slider .carousel-item img {
+        height: 380px;
+        object-fit: cover;
+    }
+
+    .vk-slider .carousel-indicators [data-bs-target] {
+        background-color: #fff;
+    }
+
+@media (max-width: 576px) {
+    .vk-slider .carousel-item img {
+        height: 200px;
+    }
 }

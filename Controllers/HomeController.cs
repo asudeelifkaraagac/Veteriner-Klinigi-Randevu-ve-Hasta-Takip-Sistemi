@@ -8,9 +8,15 @@ namespace VetKlinik.Controllers;
 
 public class HomeController(ApplicationDbContext db) : Controller
 {
-	public async Task<IActionResult> Index() => View(await db.Klinikler
-		.Include(k => k.Hizmetler).ThenInclude(h => h.HizmetTanimi)
-		.OrderBy(k => k.Ad).ToListAsync());
+	
+	public async Task<IActionResult> Index()
+	{
+		if (User.IsInRole("Admin")) return RedirectToAction("Panel", "Yonetim"); //giriş yapan yönetici ise direkt panele
+		if (User.IsInRole("Veteriner")) return RedirectToAction("Index", "Randevular"); //hekim ise randevu listesine
+		return View(await db.Klinikler
+			.Include(k => k.Hizmetler).ThenInclude(h => h.HizmetTanimi)
+			.OrderBy(k => k.Ad).ToListAsync());
+	}
 
 	public IActionResult Privacy() => View();
 

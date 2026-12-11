@@ -14,8 +14,8 @@
         var c = ViewContext.RouteData.Values["controller"]?.ToString();
     }
     <header>
-        <nav class="navbar navbar-expand-lg vk-navbar sticky-top">
-            <div class="container">
+        <nav class="navbar navbar-expand-xl vk-navbar sticky-top">
+            <div class="container-fluid px-4">
                 <a class="navbar-brand" asp-controller="Home" asp-action="Index">🐾 Vet Klinik</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
                         aria-controls="menu" aria-expanded="false" aria-label="Menü">
@@ -23,25 +23,25 @@
                 </button>
                 <div class="collapse navbar-collapse" id="menu">
                     <ul class="navbar-nav me-auto">
-                        <li class="nav-item"><a class="nav-link @(c == "Home" ? "aktif" : "")" asp-controller="Home" asp-action="Index">Anasayfa</a></li>
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (!User.IsInRole("Admin") && !User.IsInRole("Veteriner"))
                         {
-                            <li class="nav-item"><a class="nav-link @(c == "EvcilHayvanlar" ? "aktif" : "")" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a></li>
-                            <li class="nav-item"><a class="nav-link @(c == "Randevular" ? "aktif" : "")" asp-controller="Randevular" asp-action="Index">Randevular</a></li>
-                            <li class="nav-item"><a class="nav-link @(c == "ApiAnahtarlari" ? "aktif" : "")" asp-controller="ApiAnahtarlari" asp-action="Index">MCP Anahtarı</a></li>
+                            <li class="nav-item"><a class="nav-link @(c == "Home" ? "aktif" : "")" asp-controller="Home" asp-action="Index">Anasayfa</a></li>
                         }
                         @if (User.IsInRole("Admin"))
                         {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Yönetim</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="Yonetim" asp-action="Panel">Panel (Ciro)</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Klinikler" asp-action="Index">Klinikler</a></li>
-                                    <li><a class="dropdown-item" asp-controller="HizmetTanimlari" asp-action="Index">Hizmet Kataloğu</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Hizmetler" asp-action="Index">Klinik Hizmetleri</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a></li>
-                                </ul>
-                            </li>
+                            <li class="nav-item"><a class="nav-link @(c == "Yonetim" ? "aktif" : "")" asp-controller="Yonetim" asp-action="Panel">Panel</a></li>
+                        }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link @(c == "Randevular" ? "aktif" : "")" asp-controller="Randevular" asp-action="Index">Randevular</a></li>
+                            <li class="nav-item"><a class="nav-link @(c == "EvcilHayvanlar" ? "aktif" : "")" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a></li>
+                        }
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item"><a class="nav-link @(c == "Klinikler" ? "aktif" : "")" asp-controller="Klinikler" asp-action="Index">Klinikler</a></li>
+                            <li class="nav-item"><a class="nav-link @(c == "HizmetTanimlari" ? "aktif" : "")" asp-controller="HizmetTanimlari" asp-action="Index">Hizmet Kataloğu</a></li>
+                            <li class="nav-item"><a class="nav-link @(c == "Hizmetler" ? "aktif" : "")" asp-controller="Hizmetler" asp-action="Index">Klinik Hizmetleri</a></li>
+                            <li class="nav-item"><a class="nav-link @(c == "Veterinerler" ? "aktif" : "")" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a></li>
                         }
                     </ul>
                     <partial name="_LoginPartial" />
@@ -67,7 +67,8 @@
             &copy; 2026 Vet Klinik · Randevu ve Hasta Takip Sistemi
         </div>
     </footer>
-    @if (User.Identity?.IsAuthenticated == true)
+
+    @if (User.IsInRole("Uye") || User.IsInRole("Admin"))
     {
         <partial name="_Sohbet" />
     }

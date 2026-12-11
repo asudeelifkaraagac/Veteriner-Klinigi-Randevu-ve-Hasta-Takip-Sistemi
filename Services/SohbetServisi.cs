@@ -4,18 +4,58 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ModelContextProtocol.Server;
-using VetKlinik.Mcp; // VetTools'un namespace'i farklıysa düzelt
+using Microsoft.AspNetCore.Identity;
+using VetKlinik.Data;
+using VetKlinik.Mcp; 
 
 namespace VetKlinik.Services;
 
-public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider sp)
+public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider sp, IHttpContextAccessor ctx, UserManager<ApplicationUser> um)
 {
 	public record Mesaj(string Rol, string Metin);
 	public record BekleyenIslem(string Ad, JsonObject? Args);
 	public record SohbetYaniti(string Yanit, BekleyenIslem? Bekleyen);
 
+
 	// Veri yazan araçlar model tarafından doğrudan çalıştırılmaz, kullanıcı onayı gerekir
 	static readonly HashSet<string> YazanAraclar = ["randevu_olustur"];
+
+	// Araç → izinli roller (yetki sunucuda zorlanır, model atlayamaz)
+	static readonly Dictionary<string, string[]> AracRolleri = new()
+	{
+		["hizmetleri_listele"] = ["Uye", "Veteriner", "Admin"],
+		["klinik_oner"] = ["Uye"],
+		["uygun_saatler"] = ["Uye", "Veteriner", "Admin"],
+		["asi_takvimi"] = ["Uye", "Veteriner", "Admin"],
+		["randevu_olustur"] = ["Uye"],
+		["randevularim"] = ["Uye", "Veteriner", "Admin"],
+		["ciro_ozeti"] = ["Admin"],
+		["hayvanlarim"] = ["Uye", "Veteriner", "Admin"],
+	};
+
+	static IEnumerable<Arac> Izinli(string rol) =>
+		Araclar.Where(a => AracRolleri.TryGetValue(a.Ad, out var r) && r.Contains(rol));
+
+	string Rol()
+	{
+		var u = ctx.HttpContext?.User;
+		return u == null ? "" : u.IsInRole("Admin") ? "Admin" : u.IsInRole("Veteriner") ? "Veteriner" : u.IsInRole("Uye") ? "Uye" : "";
+	}
+
+	async Task<string> KullaniciBilgisi(string rol)
+	{
+		var u = ctx.HttpContext?.User;
+		var ad = u == null ? null : (await um.GetUserAsync(u))?.AdSoyad;
+		var kim = rol switch
+		{
+			"Admin" => "yönetici. Randevu oluşturma önerme, yalnızca bilgi ver",
+			"Veteriner" => "veteriner hekim. Randevu oluşturma önerme, yalnızca bilgi ver",
+			_ => "hayvan sahibi (üye)"
+		};
+		return $" Konuştuğun kişi: {(string.IsNullOrWhiteSpace(ad) ? u?.Identity?.Name : ad)}, rolü: {kim}. " +
+			   "Kim olduğunu sorma, doğrudan yardım et. " +
+			   $"Bugünün tarihi: {DateTime.Now:yyyy-MM-dd}.";
+	}
 
 	const string Sistem =
 		"Sen Vet Klinik'in randevu asistanısın. Yalnızca sana verilen araçlarla çalış, veri uydurma. " +
@@ -24,12 +64,13 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 
 	record Arac(string Ad, string Aciklama, MethodInfo Metot);
 
-	static readonly List<Arac> Araclar = typeof(VetTools).GetMethods()
-		.Select(m => (m, a: m.GetCustomAttribute<McpServerToolAttribute>()))
-		.Where(x => x.a != null)
-		.Select(x => new Arac(x.a!.Name ?? x.m.Name,
-			x.m.GetCustomAttribute<DescriptionAttribute>()?.Description ?? "", x.m))
-		.ToList();
+	static readonly List<Arac> Araclar = new[] { typeof(VetTools), typeof(VetYonetimTools) }
+	.SelectMany(t => t.GetMethods())
+	.Select(m => (m, a: m.GetCustomAttribute<McpServerToolAttribute>()))
+	.Where(x => x.a != null)
+	.Select(x => new Arac(x.a!.Name ?? x.m.Name,
+		x.m.GetCustomAttribute<DescriptionAttribute>()?.Description ?? "", x.m))
+	.ToList();
 
 	static string Tip(Type t)
 	{
@@ -40,10 +81,10 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 		return "STRING";
 	}
 
-	static JsonArray Bildirimler()
+	static JsonArray Bildirimler(IEnumerable<Arac> araclar)
 	{
 		var arr = new JsonArray();
-		foreach (var a in Araclar)
+		foreach (var a in araclar)
 		{
 			var props = new JsonObject();
 			var req = new JsonArray();
@@ -70,11 +111,11 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 	// Aracı MCP ile aynı VetTools sınıfı üzerinden, oturumdaki kullanıcı adına çalıştırır
 	public async Task<string> AracCalistirAsync(string ad, JsonObject? args)
 	{
-		var a = Araclar.FirstOrDefault(x => x.Ad == ad);
-		if (a == null) return "{\"hata\":\"Bilinmeyen araç.\"}";
+		var a = Izinli(Rol()).FirstOrDefault(x => x.Ad == ad);
+		if (a == null) return "{\"hata\":\"Bu araç rolünüz için kullanılamaz.\"}";
 		try
 		{
-			var tools = ActivatorUtilities.CreateInstance<VetTools>(sp);
+			var tools = ActivatorUtilities.CreateInstance(sp, a.Metot.DeclaringType!);
 			var ps = a.Metot.GetParameters();
 			var vals = new object?[ps.Length];
 			for (int i = 0; i < ps.Length; i++)
@@ -116,6 +157,8 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 		var model = cfg["Gemini:Model"] ?? "gemini-3.5-flash-lite";
 
 		var contents = new JsonArray();
+		var rol = Rol();
+		var izinli = Izinli(rol).ToList();
 		foreach (var m in gecmis.TakeLast(12))
 		{
 			var metin = m.Metin.Length > 500 ? m.Metin[..500] : m.Metin;
@@ -131,21 +174,24 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 			var body = new JsonObject
 			{
 				["systemInstruction"] = new JsonObject
-				{
-					["parts"] = new JsonArray(new JsonObject
-					{ ["text"] = Sistem + $" Bugünün tarihi: {DateTime.Now:yyyy-MM-dd}." })
-				},
-				["contents"] = contents.DeepClone(),
-				["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = Bildirimler() })
+				{ ["parts"] = new JsonArray(new JsonObject { ["text"] = Sistem + await KullaniciBilgisi(rol) }) },
+				["contents"] = contents.DeepClone()
 			};
+			if (izinli.Count > 0)
+				body["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = Bildirimler(izinli) });
+
 			using var req = new HttpRequestMessage(HttpMethod.Post,
 				$"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
 			req.Headers.Add("x-goog-api-key", key);
 			req.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-			using var res = await http.SendAsync(req);
-			if (!res.IsSuccessStatusCode)
-				return new($"Asistan şu an yanıt veremiyor ({(int)res.StatusCode}).", null);
 
+			HttpResponseMessage res;
+			try { res = await http.SendAsync(req); }
+			catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+			{
+				return new("Asistana şu an ulaşılamıyor (ağ veya SSL bağlantı hatası). Biraz sonra tekrar deneyin.", null);
+			}
+			using var _ = res;
 			var cevap = JsonNode.Parse(await res.Content.ReadAsStringAsync())?["candidates"]?[0]?["content"];
 			var parcalar = cevap?["parts"]?.AsArray();
 			if (cevap == null || parcalar == null) return new("Asistan yanıt üretemedi.", null);

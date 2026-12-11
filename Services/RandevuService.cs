@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
 
@@ -9,6 +10,7 @@ public interface IRandevuService
 	Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih, int? haricRandevuId = null);
 	Task<Sonuc<int>> OlusturAsync(string userId, RandevuOlusturDto dto);
 	Task<List<RandevuDto>> ListeAsync(string userId, string rol);
+	Task<List<RandevuDto>> ListeAsync(string userId, string rol, RandevuDurum? durum, bool yalnizcaGelecek);
 	Task<RandevuDto?> GetirAsync(int id, string userId, string rol);
 	Task<Sonuc> OnaylaAsync(int id, string userId, string rol);
 	Task<Sonuc> ReddetAsync(int id, string userId, string rol, string? neden);
@@ -17,21 +19,25 @@ public interface IRandevuService
 	Task<Sonuc> IptalEtAsync(int id, string userId, string rol);
 }
 
+//tüm iş kuralları burda tanımlı
 public class RandevuService(ApplicationDbContext db) : IRandevuService
 {
-	const int AdimDk = 15;
-	static readonly RandevuDurum[] Aktif = { RandevuDurum.Bekliyor, RandevuDurum.Onaylandi, RandevuDurum.Tamamlandi };
+	const int AdimDk = 15; //randevu aralıkları
+	static readonly RandevuDurum[] Aktif = { RandevuDurum.Bekliyor, RandevuDurum.Onaylandi, RandevuDurum.Tamamlandi }; //takvimi kapatan / boşa çıkaran
 
+	//hizmet süresi, klinik çalışma saatleri, hekim müsaitliği mevcut randevulara göre
 	public async Task<List<UygunSaatDto>> UygunSaatlerAsync(int hizmetId, DateOnly tarih, int? haricRandevuId = null)
 	{
 		var hizmet = await db.Hizmetler.Include(h => h.Klinik).FirstOrDefaultAsync(h => h.Id == hizmetId);
 		if (hizmet == null) return new();
 
 		var gun = tarih.DayOfWeek;
+		// ilgili klinikte aktif, hizmeti veren doktorları listelt
 		var vets = await db.Veterinerler
 			.Where(v => v.Aktif && v.KlinikId == hizmet.KlinikId && v.VeterinerHizmetler.Any(x => x.HizmetId == hizmetId))
 			.Include(v => v.MusaitlikSaatleri.Where(m => m.Gun == gun)).ToListAsync();
 
+		//tek sorgu ile tüm aktif randevular belleğe alınır
 		var gunBas = tarih.ToDateTime(TimeOnly.MinValue);
 		var gunSon = gunBas.AddDays(1);
 		var ids = vets.Select(v => v.Id).ToList();
@@ -48,8 +54,10 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 			var saatler = new List<DateTime>();
 			foreach (var m in v.MusaitlikSaatleri)
 			{
+				// hekim çalışma ve klinik çalışma saatleri kesişimi
 				var bas = tarih.ToDateTime(m.Baslangic > k.AcilisSaati ? m.Baslangic : k.AcilisSaati);
 				var son = tarih.ToDateTime(m.Bitis < k.KapanisSaati ? m.Bitis : k.KapanisSaati);
+				//hizmet siresi meesai aşmayacak
 				for (var t = bas; t.AddMinutes(hizmet.SureDakika) <= son; t = t.AddMinutes(AdimDk))
 				{
 					var bit = t.AddMinutes(hizmet.SureDakika);
@@ -63,9 +71,10 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return sonuc;
 	}
 
+	//randevvu oluştırma aracı çağrılır
 	public async Task<Sonuc<int>> OlusturAsync(string userId, RandevuOlusturDto dto)
 	{
-		// Hayvan bu kullanıcının mı?
+		// Hayvan bu kullanıcının mı? önce sahiplik kontrolü
 		var hayvan = await db.EvcilHayvanlar
 			.FirstOrDefaultAsync(h => h.Id == dto.EvcilHayvanId && h.HayvanSahibi!.UserId == userId);
 		if (hayvan == null) return Sonuc<int>.Fail("Evcil hayvan bulunamadı.");
@@ -83,11 +92,13 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		if (!vet.VeterinerHizmetler.Any(x => x.HizmetId == hizmet.Id))
 			return Sonuc<int>.Fail($"{vet.AdSoyad} bu hizmeti vermiyor.");
 
+		//randevu bitiş zamanı hesaplanır çakışma olmaması için
 		var bas = dto.Baslangic;
 		var bit = bas.AddMinutes(hizmet.SureDakika);
 		var neden = await CakismaNedeniAsync(vet, hizmet.Klinik!, hayvan.Id, bas, bit);
 		if (neden != null) return Sonuc<int>.Fail(neden);
 
+		//ücret ve süreler sonra değişebilir o yüzden eskilerin kaydı alınır
 		var r = new Randevu
 		{
 			EvcilHayvanId = hayvan.Id,
@@ -97,13 +108,14 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 			Bitis = bit,
 			SureDakika = hizmet.SureDakika,
 			Ucret = hizmet.Ucret,
-			Durum = RandevuDurum.Bekliyor
+			Durum = RandevuDurum.Bekliyor //ilk oluşumda onay bekler
 		};
 		db.Randevular.Add(r);
 		await db.SaveChangesAsync();
 		return Sonuc<int>.Ok(r.Id);
 	}
 
+	//kullanıcı kendi güncelledi
 	public async Task<Sonuc> GuncelleAsync(int id, string userId, string rol, int veterinerId, DateTime baslangic)
 	{
 		if (rol != Roller.Uye && rol != Roller.Admin) return Sonuc.Fail("Bu işlem için yetkiniz yok.");
@@ -121,7 +133,8 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		if (vet.KlinikId != r.Hizmet!.KlinikId) return Sonuc.Fail("Bu hekim hizmetin verildiği klinikte çalışmıyor.");
 		if (!vet.VeterinerHizmetler.Any(x => x.HizmetId == r.HizmetId)) return Sonuc.Fail($"{vet.AdSoyad} bu hizmeti vermiyor.");
 
-		var bit = baslangic.AddMinutes(r.SureDakika);
+		var bit = baslangic.AddMinutes(r.SureDakika); 
+		//kendi eski saati ile çakışmasını önler
 		var neden = await CakismaNedeniAsync(vet, r.Hizmet.Klinik!, r.EvcilHayvanId, baslangic, bit, r.Id);
 		if (neden != null) return Sonuc.Fail(neden);
 
@@ -183,6 +196,14 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 	public async Task<List<RandevuDto>> ListeAsync(string userId, string rol) =>
 		(await Detayli().Gorunen(userId, rol).OrderByDescending(r => r.Baslangic).ToListAsync()).Select(Map).ToList();
 
+	public async Task<List<RandevuDto>> ListeAsync(string userId, string rol, RandevuDurum? durum, bool yalnizcaGelecek)
+	{
+		var q = Detayli().Gorunen(userId, rol);
+		if (durum != null) q = q.Where(r => r.Durum == durum);
+		if (yalnizcaGelecek) q = q.Where(r => r.Baslangic >= DateTime.Now);
+		q = yalnizcaGelecek ? q.OrderBy(r => r.Baslangic) : q.OrderByDescending(r => r.Baslangic);
+		return (await q.Take(20).ToListAsync()).Select(Map).ToList();
+	}
 	public async Task<RandevuDto?> GetirAsync(int id, string userId, string rol)
 	{
 		var r = await Detayli().Gorunen(userId, rol).FirstOrDefaultAsync(x => x.Id == id);
@@ -197,6 +218,7 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return r == null ? (null, Sonuc.Fail("Randevu bulunamadı.")) : (r, null);
 	}
 
+	//sadecce bekliyor olanları onay veya ret
 	public async Task<Sonuc> OnaylaAsync(int id, string userId, string rol)
 	{
 		var (r, hata) = await YonetilebilirAsync(id, userId, rol);
@@ -218,6 +240,7 @@ public class RandevuService(ApplicationDbContext db) : IRandevuService
 		return Sonuc.Ok();
 	}
 
+	//muayne notu ile randevu tamamlanı olaak işaretlenir
 	public async Task<Sonuc> MuayeneNotuGirAsync(int id, string userId, string rol, string not)
 	{
 		var (r, hata) = await YonetilebilirAsync(id, userId, rol);

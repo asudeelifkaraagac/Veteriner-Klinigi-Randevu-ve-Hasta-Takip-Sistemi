@@ -11,6 +11,7 @@ public interface IEvcilHayvanService
 	Task<EvcilHayvan?> AdlaBulAsync(string ad, string userId, string rol);
 }
 
+// Tüm hayvan sorgularını Gorunen() filtresinden geçirerek MVC, API ve MCP için ortak veri erişimi sağlar
 public class EvcilHayvanService(ApplicationDbContext db) : IEvcilHayvanService
 {
 	public Task<List<HayvanDto>> ListeAsync(string userId, string rol) =>

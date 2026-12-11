@@ -10,7 +10,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
-[Authorize]
+[Authorize] //sadece giriş yapanlar kendi mcp api oluşturabilir
 public class ApiAnahtarlariController(ApplicationDbContext db) : Controller
 {
 	string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -24,8 +24,8 @@ public class ApiAnahtarlariController(ApplicationDbContext db) : Controller
 		db.ApiTokenlari.RemoveRange(await db.ApiTokenlari.Where(t => t.UserId == UserId).ToListAsync());
 		await db.SaveChangesAsync();
 
-		var token = "vk_" + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-		db.ApiTokenlari.Add(new ApiToken { UserId = UserId, TokenHash = ApiTokenHandler.Hash(token) });
+		var token = "vk_" + WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)); //rastgele sayılar ile şifre üretilir
+		db.ApiTokenlari.Add(new ApiToken { UserId = UserId, TokenHash = ApiTokenHandler.Hash(token) }); //vt güvenliği 
 		await db.SaveChangesAsync();
 		return View("Olusturuldu", token);   // yalnızca bir kez gösterilir
 	}

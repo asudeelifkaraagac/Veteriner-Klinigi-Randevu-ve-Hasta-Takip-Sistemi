@@ -7,7 +7,8 @@ using ModelContextProtocol.Server;
 using VetKlinik.Services;
 
 namespace VetKlinik.Mcp;
-
+//metotları MCP Inspector a Tools olarak sunar
+//tüm araçlar MVC ve REST API ile aynı servis katmanını kullandı
 [McpServerToolType]
 public class VetTools(Kullanici k, KlinikOneriService oneri, IRandevuService rs,
 	IAsiService asi, IEvcilHayvanService hs)
@@ -20,10 +21,12 @@ public class VetTools(Kullanici k, KlinikOneriService oneri, IRandevuService rs,
 	static string J(object o) => JsonSerializer.Serialize(o, Js);
 	static string Hata(string m) => J(new { basarili = false, hata = m });
 
+	//yz hizmetid ve ücret bilgisi için
 	[McpServerTool(Name = "hizmetleri_listele"),
 	 Description("Tüm kliniklerin sunduğu hizmetleri hizmetId, klinik, süre ve ücretle listeler. Diğer araçlar için hizmetId buradan alınır.")]
 	public async Task<string> HizmetleriListele() => J(await oneri.TumHizmetlerAsync());
 
+	//birden çok hizmet için tek klinik önerisi
 	[McpServerTool(Name = "klinik_oner"),
 	 Description("Virgülle ayrılmış hizmet adları için (örn. 'aşı, mikroçip') hepsini veren klinikleri önerir.")]
 	public async Task<string> KlinikOner(
@@ -52,10 +55,11 @@ public class VetTools(Kullanici k, KlinikOneriService oneri, IRandevuService rs,
 	public async Task<string> AsiTakvimi(
 		[Description("Evcil hayvanın adı, örn. Pamuk")] string hayvanAdi)
 	{
-		var t = await asi.TakvimAdlaAsync(hayvanAdi, k.Id, k.Rol);
+		var t = await asi.TakvimAdlaAsync(hayvanAdi, k.Id, k.Rol); //başkasının hayvanının bilgilerini fönmesini önler
 		return t == null ? Hata($"'{hayvanAdi}' adlı hayvan bulunamadı.") : J(t);
 	}
 
+	//veri yazan araç , uygun girdilere göre bekliyor durumunda randevu oluşturur
 	[McpServerTool(Name = "randevu_olustur"),
 	 Description("'Bekliyor' durumunda randevu oluşturur. Çakışma veya uygunsuzluk varsa nedenini açıklar. Yalnızca Üye rolü kullanabilir.")]
 	public async Task<string> RandevuOlustur(
@@ -68,7 +72,7 @@ public class VetTools(Kullanici k, KlinikOneriService oneri, IRandevuService rs,
 		if (!DateTime.TryParse(baslangic, CultureInfo.InvariantCulture, DateTimeStyles.None, out var b))
 			return Hata("baslangic biçimi yyyy-MM-ddTHH:mm olmalı.");
 
-		var h = await hs.AdlaBulAsync(hayvanAdi, k.Id, k.Rol);
+		var h = await hs.AdlaBulAsync(hayvanAdi, k.Id, k.Rol); //hayvan gerçekten bu kullanıcııya ait
 		if (h == null) return Hata($"'{hayvanAdi}' adlı hayvan bulunamadı.");
 
 		var s = await rs.OlusturAsync(k.Id, new RandevuOlusturDto(h.Id, hizmetId, veterinerId, b));

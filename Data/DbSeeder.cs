@@ -18,10 +18,11 @@ public static class DbSeeder
 		foreach (var r in Roller)
 			if (!await roleMgr.RoleExistsAsync(r)) await roleMgr.CreateAsync(new IdentityRole(r));
 
-		await EnsureUser(userMgr, AdminEposta, "sau", "Admin", "Admin");
+		await EnsureUser(userMgr, AdminEposta, "sau", "Admin", "Admin"); //admin kullanıcısını oluşturur
 
 		if (await db.Klinikler.AnyAsync()) return;
 
+		// Ortak hizmet tanımlarını (HizmetTanimi) tekrar oluşturmadan farklı kliniklere (Hizmet) bağlamak için sözlük kullanılır.
 		var tanimlar = new Dictionary<string, HizmetTanimi>();
 		Hizmet H(string ad, int sure, decimal ucret)
 		{

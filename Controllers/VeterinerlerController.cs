@@ -15,7 +15,7 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 		.Include(v => v.Klinik).Include(v => v.User).Include(v => v.VeterinerHizmetler)
 		.OrderBy(v => v.Klinik!.Ad).ThenBy(v => v.AdSoyad).ToListAsync());
 
-	// Klinik seçilince hizmetleri getirir (AJAX)
+	// Klinik seçilince sadece ordaki hizmetleri getirir (AJAX)
 	public async Task<IActionResult> HizmetleriGetir(int klinikId) => Json(await db.Hizmetler
 		.Where(h => h.KlinikId == klinikId).OrderBy(h => h.HizmetTanimi!.Ad)
 		.Select(h => new { id = h.Id, ad = h.HizmetTanimi!.Ad, sure = h.SureDakika }).ToListAsync());
@@ -34,6 +34,7 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 		await Dogrula(m);
 		if (!ModelState.IsValid) { await Listeler(); return View("Form", m); }
 
+		//Identity hesabı oluşur vet rolü verilir
 		var user = new ApplicationUser { UserName = m.Email, Email = m.Email, EmailConfirmed = true, AdSoyad = m.AdSoyad };
 		var r = await um.CreateAsync(user, m.Password!);
 		if (!r.Succeeded)
@@ -43,11 +44,12 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 		}
 		await um.AddToRoleAsync(user, "Veteriner");
 
+		//veteriner uzmanlık, hizmeti müsaitlik
 		var v = new Veteriner { UserId = user.Id };
 		Doldur(v, m);
 		db.Veterinerler.Add(v);
 		try { await db.SaveChangesAsync(); }
-		catch { await um.DeleteAsync(user); throw; }   // yetim hesap kalmasın
+		catch { await um.DeleteAsync(user); throw; }   // yetim hesap kalmasın, kayıt sırasıda vt hatası olup sıfırlanırsa diye
 		return RedirectToAction(nameof(Index));
 	}
 
@@ -81,6 +83,7 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 			.FirstOrDefaultAsync(x => x.Id == id);
 		if (v == null) return NotFound();
 
+		//çoka çok ilişkili hizmetler ve nüsaitlik güncel liste
 		db.VeterinerHizmetler.RemoveRange(v.VeterinerHizmetler);
 		db.MusaitlikSaatleri.RemoveRange(v.MusaitlikSaatleri);
 		v.VeterinerHizmetler.Clear();
@@ -107,6 +110,7 @@ public class VeterinerlerController(ApplicationDbContext db, UserManager<Applica
 		return RedirectToAction(nameof(Index));
 	}
 
+	//hekimi silmeden pasife alma
 	[HttpPost, ValidateAntiForgeryToken]
 	public async Task<IActionResult> AktiflikDegistir(int id)
 	{

@@ -8,7 +8,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
-[Authorize]
+[Authorize] //giriş yapmamış kimse erişemez
 public class AsiKayitlariController(ApplicationDbContext db) : Controller
 {
 	string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -19,6 +19,7 @@ public class AsiKayitlariController(ApplicationDbContext db) : Controller
 	Task<bool> HayvanGorunurMu(int hayvanId) =>
 		db.EvcilHayvanlar.Gorunen(UserId, Rol).AnyAsync(h => h.Id == hayvanId);
 
+	//üyeler kendi hayvanlarının aşı geçmişini görebilir
 	public async Task<IActionResult> Index(int hayvanId)
 	{
 		var h = await db.EvcilHayvanlar.Gorunen(UserId, Rol).Include(x => x.Asilar)
@@ -26,13 +27,14 @@ public class AsiKayitlariController(ApplicationDbContext db) : Controller
 		return h == null ? NotFound() : View(h);
 	}
 
-	[Authorize(Roles = "Admin,Veteriner")]
+	[Authorize(Roles = "Admin,Veteriner")] //aşı ekleme düzenleme silme yetkisi
 	public async Task<IActionResult> Create(int hayvanId)
 	{
 		if (!await HayvanGorunurMu(hayvanId)) return NotFound();
 		return View("Form", new AsiKaydi { EvcilHayvanId = hayvanId, YapilmaTarihi = DateOnly.FromDateTime(DateTime.Today) });
 	}
 
+	//formdan sadece izin verilen yerler alınır korunma amaçlı
 	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin,Veteriner")]
 	public async Task<IActionResult> Create([Bind("EvcilHayvanId,AsiAdi,YapilmaTarihi,SonrakiDozTarihi")] AsiKaydi m)
 	{

@@ -7,7 +7,7 @@ using VetKlinik.Models;
 
 namespace VetKlinik.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin")] //klinik bazlı işlemleri sadece admin yönetir
 public class HizmetlerController(ApplicationDbContext db) : Controller
 {
 	public async Task<IActionResult> Index() => View(await db.Hizmetler

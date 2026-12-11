@@ -1,6 +1,7 @@
 ﻿using VetKlinik.Models;
 namespace VetKlinik.Services;
 
+// C# 'record' tipleri kullanılarak değiştirilemez, hafif ve JSON serileştirmeye uygun DTO'lar tanımlanır ve vt dışa karşı korunur
 public record UygunSaatDto(int VeterinerId, string VeterinerAd, string KlinikAd, List<DateTime> Saatler);
 public record RandevuOlusturDto(int EvcilHayvanId, int HizmetId, int VeterinerId, DateTime Baslangic);
 public record RandevuDto(int Id, string HayvanAd, string HizmetAd, string VeterinerAd, string KlinikAd,

@@ -19,9 +19,11 @@ public class ApiTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
+		//bearer ile başlayan yetki başlığı yoksakarışmaz, cookie otumları devam eder
 		var h = Request.Headers.Authorization.ToString();
 		if (!h.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return AuthenticateResult.NoResult();
 
+		//tıken hash ve vt eşleşen kayıtlar aranır
 		var hash = Hash(h["Bearer ".Length..].Trim());
 		var t = await db.ApiTokenlari.AsNoTracking().FirstOrDefaultAsync(x => x.TokenHash == hash);
 		if (t == null) return AuthenticateResult.Fail("Geçersiz anahtar.");
@@ -29,6 +31,7 @@ public class ApiTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> option
 		var user = await um.FindByIdAsync(t.UserId);
 		if (user == null || await um.IsLockedOutAsync(user)) return AuthenticateResult.Fail("Hesap pasif.");
 
+		//kullanıcı id ve ve roller nesneye yüklenir, authorize ve rol kontol
 		var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, user.Id), new(ClaimTypes.Name, user.UserName!) };
 		foreach (var r in await um.GetRolesAsync(user)) claims.Add(new Claim(ClaimTypes.Role, r));
 

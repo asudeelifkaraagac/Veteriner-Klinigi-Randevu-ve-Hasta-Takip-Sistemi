@@ -17,12 +17,13 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 	string Rol => User.IsInRole(Roller.Admin) ? Roller.Admin
 				: User.IsInRole(Roller.Veteriner) ? Roller.Veteriner : Roller.Uye;
 
+	// randevu list, oluş, çakışma kontrolü ve onay süreci REST API ve MCP sunucusuyla ortak IRandevuService üzerinden 
 	public async Task<IActionResult> Index() => View(await rs.ListeAsync(UserId, Rol));
 
 	public async Task<IActionResult> Details(int id)
 	{
 		var r = await rs.GetirAsync(id, UserId, Rol);
-		return r == null ? NotFound() : View(r);   // yetkisizse de 404
+		return r == null ? NotFound() : View(r);   // yetkisizse de 404, başkasının randevusuna erişmeye çalışırsa
 	}
 
 	[Authorize(Roles = "Uye")]
@@ -33,6 +34,7 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 		return View();
 	}
 
+	//seçilen hizmetlere göre tek klinikte yapılabilecek olanları önerir
 	[Authorize(Roles = "Uye")]
 	public async Task<IActionResult> Oneri(int[] tanimIds)
 	{
@@ -44,7 +46,7 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 
 	[Authorize(Roles = "Uye,Admin")]
 	public async Task<IActionResult> Saatler(int hizmetId, DateOnly tarih, int? haricId) =>
-	Json(await rs.UygunSaatlerAsync(hizmetId, tarih, haricId));
+	Json(await rs.UygunSaatlerAsync(hizmetId, tarih, haricId)); //hekim boş randevu aralıklarını json döner
 
 	[Authorize(Roles = "Uye,Admin")]
 	public async Task<IActionResult> Edit(int id)
@@ -54,7 +56,7 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 			.Include(x => x.Hizmet!).ThenInclude(h => h.HizmetTanimi)
 			.FirstOrDefaultAsync(x => x.Id == id);
 		if (r == null) return NotFound();
-		if (!(r.Durum == RandevuDurum.Bekliyor || (Rol == Roller.Admin && r.Durum == RandevuDurum.Onaylandi)))
+		if (!(r.Durum == RandevuDurum.Bekliyor || (Rol == Roller.Admin && r.Durum == RandevuDurum.Onaylandi))) //üye bekliyor olan randevuları düzenleyebilir
 		{
 			TempData["Hata"] = "Bu durumdaki randevu düzenlenemez.";
 			return RedirectToAction(nameof(Details), new { id });
@@ -93,6 +95,7 @@ public class RandevularController(IRandevuService rs, IEvcilHayvanService hs,
 			TempData["Hata"] = "Lütfen bir saat seçin.";
 			return RedirectToAction(nameof(Create));
 		}
+		//ilk oluştu bekliyor olarak kaydedilir ve çakışma kontrolü yapılır
 		var s = await rs.OlusturAsync(UserId, new RandevuOlusturDto(evcilHayvanId, hizmetId, veterinerId, b));
 		if (!s.Basarili)
 		{

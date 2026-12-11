@@ -16,7 +16,7 @@ public class EvcilHayvanlarController(ApplicationDbContext db, IWebHostEnvironme
 	string Rol => User.IsInRole(Roller.Admin) ? Roller.Admin
 				: User.IsInRole(Roller.Veteriner) ? Roller.Veteriner : Roller.Uye;
 
-	// Tüm sorgular buradan geçer: başkasının kaydı sorguda hiç gelmez
+	// Tüm sorgular buradan geçer: başkasının kaydı sorguda hiç gelmez, id değişse bile
 	IQueryable<EvcilHayvan> Gorunenler() => db.EvcilHayvanlar.Gorunen(UserId, Rol);
 
 	public async Task<IActionResult> Index() =>
@@ -29,14 +29,14 @@ public class EvcilHayvanlarController(ApplicationDbContext db, IWebHostEnvironme
 		return h == null ? NotFound() : View(h);
 	}
 
-	[Authorize(Roles = "Uye")]
+	[Authorize(Roles = "Uye")] //sadece hayvan sahibi yeni hayvan ekleyebilir
 	public IActionResult Create() => View("Form", new EvcilHayvanFormViewModel());
 
 	[HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Uye")]
 	public async Task<IActionResult> Create(EvcilHayvanFormViewModel m)
 	{
 		Dogrula(m);
-		var sahip = await db.HayvanSahipleri.FirstOrDefaultAsync(s => s.UserId == UserId);
+		var sahip = await db.HayvanSahipleri.FirstOrDefaultAsync(s => s.UserId == UserId); //formdan değil oturumdaki id ile vtden alınır güvenlik amaçlı
 		if (sahip == null) return Forbid();
 		if (!ModelState.IsValid) return View("Form", m);
 
@@ -75,7 +75,7 @@ public class EvcilHayvanlarController(ApplicationDbContext db, IWebHostEnvironme
 		if (!ModelState.IsValid) { m.FotografYolu = h.FotografYolu; return View("Form", m); }
 
 		Doldur(h, m);
-		if (m.Foto is { Length: > 0 })
+		if (m.Foto is { Length: > 0 }) //eski foroları siler,birikmesin
 		{
 			var yeni = await FotoKaydet(m.Foto);
 			FotoSil(h.FotografYolu);
@@ -90,7 +90,7 @@ public class EvcilHayvanlarController(ApplicationDbContext db, IWebHostEnvironme
 	{
 		var h = await Gorunenler().FirstOrDefaultAsync(x => x.Id == id);
 		if (h == null) return NotFound();
-		if (await db.Randevular.AnyAsync(r => r.EvcilHayvanId == id))
+		if (await db.Randevular.AnyAsync(r => r.EvcilHayvanId == id)) //geçmiş/gelecek rand olan hayvan silinemz
 		{
 			TempData["Hata"] = "Randevu kaydı olan hayvan silinemez.";
 			return RedirectToAction(nameof(Details), new { id });

@@ -9,7 +9,7 @@ public record OneriSonucDto(List<KlinikOneriDto> TekKlinik, Dictionary<int, List
 
 public record SecenekDto(int HizmetId, int TanimId, string HizmetAd, int KlinikId, string KlinikAd, int SureDk, decimal Ucret);
 
-
+//seçilen hizmetlerin tek bir klinikte yapılıp yapılmayacağını hesaplar
 public class KlinikOneriService(ApplicationDbContext db)
 {
 
@@ -18,6 +18,7 @@ public class KlinikOneriService(ApplicationDbContext db)
 		  .Select(h => new SecenekDto(h.Id, h.HizmetTanimiId, h.HizmetTanimi!.Ad, h.KlinikId, h.Klinik!.Ad, h.SureDakika, h.Ucret))
 		  .ToListAsync();
 
+	//metin olan adları id olarak vt de eşitler
 	public async Task<List<int>> TanimIdleriAsync(IEnumerable<string> adlar)
 	{
 		var a = adlar.Select(x => x.Trim().ToLowerInvariant()).Where(x => x.Length > 0).ToList();
@@ -35,7 +36,7 @@ public class KlinikOneriService(ApplicationDbContext db)
 		var teklifler = await db.Hizmetler.Include(h => h.Klinik)
 			.Where(h => tanimIdleri.Contains(h.HizmetTanimiId)).ToListAsync();
 
-		// Tüm hizmetleri veren klinikler
+		// klinikleri gruplar istenen tüm hizmetlerin bulunduğu klinikleri , birden çok klinik varsa hepsini sunantoplam ücrete göre sıralar artan
 		var tek = teklifler.GroupBy(h => h.KlinikId)
 			.Where(g => g.Select(x => x.HizmetTanimiId).Distinct().Count() == tanimIdleri.Count)
 			.Select(g => new KlinikOneriDto(g.Key, g.First().Klinik!.Ad,

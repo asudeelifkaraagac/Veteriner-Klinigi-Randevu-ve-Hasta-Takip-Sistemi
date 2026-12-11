@@ -9,7 +9,10 @@ public class TurkceDogrulama : IValidationMetadataProvider
 	{
 		foreach (var a in context.Attributes.OfType<ValidationAttribute>())
 		{
-			if (a.ErrorMessage != null || a.ErrorMessageResourceName != null) continue;
+			if (a.ErrorMessageResourceName != null) continue;
+			// Bu niteliklerde İngilizce varsayılan mesaj yapıcıda atanır, o yüzden ezilir
+			var varsayilan = a is EmailAddressAttribute or PhoneAttribute or UrlAttribute;
+			if (a.ErrorMessage != null && !varsayilan) continue;
 			a.ErrorMessage = a switch
 			{
 				RequiredAttribute => "{0} alanı zorunludur.",
@@ -19,6 +22,7 @@ public class TurkceDogrulama : IValidationMetadataProvider
 				MaxLengthAttribute => "{0} en fazla {1} karakter olabilir.",
 				RangeAttribute => "{0} alanı {1} ile {2} arasında olmalıdır.",
 				EmailAddressAttribute => "Geçerli bir e-posta adresi girin.",
+				UrlAttribute => "Geçerli bir adres girin.",
 				PhoneAttribute => "Geçerli bir telefon numarası girin.",
 				CompareAttribute => "{0} ile {1} alanları eşleşmiyor.",
 				RegularExpressionAttribute => "{0} alanı geçersiz biçimde.",

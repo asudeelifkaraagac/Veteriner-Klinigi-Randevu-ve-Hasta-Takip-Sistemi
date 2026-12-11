@@ -63,6 +63,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 builder.Services.AddControllersWithViews(o =>
 {
 	o.ModelMetadataDetailsProviders.Add(new TurkceDogrulama());
+	o.ModelMetadataDetailsProviders.Add(new TurkceAlanAdlari());
 	var m = o.ModelBindingMessageProvider;
 	m.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
 	m.SetMissingBindRequiredValueAccessor(n => $"{n} değeri eksik.");
@@ -74,6 +75,7 @@ builder.Services.AddControllersWithViews(o =>
 	m.SetValueIsInvalidAccessor(v => $"'{v}' değeri geçersiz.");
 	m.SetValueMustBeANumberAccessor(n => $"{n} alanı sayı olmalıdır.");
 	m.SetNonPropertyValueMustBeANumberAccessor(() => "Geçerli bir sayı girin.");
+
 })
 	.AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 

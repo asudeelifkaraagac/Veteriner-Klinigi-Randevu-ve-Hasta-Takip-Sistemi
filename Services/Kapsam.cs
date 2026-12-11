@@ -1,11 +1,10 @@
-﻿// sahiplik kontrolü tek bir yerde
-
-using VetKlinik.Models;
+﻿using VetKlinik.Models;
 namespace VetKlinik.Services;
 
+// sahiplik ve rol kontrolü tek bir yerde,
 public static class Kapsam
 {
-	// Kullanıcının görebileceği hayvanlar
+	// Kullanıcının görebileceği hayvanlar 
 	public static IQueryable<EvcilHayvan> Gorunen(this IQueryable<EvcilHayvan> q, string userId, string rol) => rol switch
 	{
 		Roller.Admin => q,
