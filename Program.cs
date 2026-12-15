@@ -8,7 +8,7 @@ using VetKlinik.Data;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-
+//enitiy framwork ile Postgresql bağnatısı
 builder.Services.AddDbContext<ApplicationDbContext>(o =>
 	o.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -26,15 +26,20 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
 	.AddErrorDescriber<TurkceIdentityErrorDescriber>()
 	.AddDefaultTokenProviders();
 
+// ÇİFT ŞEMALI KİMLİK DOĞRULAMA (Dual Authentication):
+// Web arayüzü için standart Cookie oturumu kullanılırken, dış MCP istemcileri için özel Bearer Token şeması eklenir.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Kullanici>();
 builder.Services.AddAuthentication()
 	.AddScheme<AuthenticationSchemeOptions, ApiTokenHandler>(ApiTokenHandler.Sema, null);
 
+//mcp sunucu sınıflarını otomatik tarar ve
+// HTTP üzerinden Stateless (durumsuz) MCP protokolüyle dış yapay zekâ istemcilerine açar.
 builder.Services.AddMcpServer()
 	.WithHttpTransport(o => o.Stateless = true)
 	.WithToolsFromAssembly();
 
+//İş mantığı servisleri Scoped yaşam döngüsüyle, Gemini API istemcisi ise Typed HttpClient olarak kaydedilir
 builder.Services.AddScoped<KlinikOneriService>();
 builder.Services.AddScoped<IEvcilHayvanService, EvcilHayvanService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
@@ -42,6 +47,7 @@ builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<RaporService>();
 builder.Services.AddHttpClient<SohbetServisi>(c => c.Timeout = TimeSpan.FromSeconds(30));
 
+//yetkisiz erişim 302 döner, yetkisiz isteklere ise 401/403 döner
 builder.Services.ConfigureApplicationCookie(o =>
 {
 	o.LoginPath = "/Account/Login";
@@ -60,6 +66,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 	};
 });
 
+//tüm alan etiketlerini türkçeleştirme
 builder.Services.AddControllersWithViews(o =>
 {
 	o.ModelMetadataDetailsProviders.Add(new TurkceDogrulama());
@@ -81,6 +88,7 @@ builder.Services.AddControllersWithViews(o =>
 
 var app = builder.Build();
 
+//bölgesel ayarlar
 var tr = new CultureInfo("tr-TR");
 app.UseRequestLocalization(new RequestLocalizationOptions
 {
@@ -89,6 +97,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 	SupportedUICultures = [tr]
 });
 
+//başlangıç verilerini yükler
 using (var scope = app.Services.CreateScope())
 {
 	await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
@@ -105,9 +114,10 @@ if (!app.Environment.IsDevelopment())
 app.UseStaticFiles(); // yüklenen fotoğraflar için
 app.UseRouting();
 
-app.UseAuthentication();
-app.UseAuthorization();
+app.UseAuthentication(); //kimlik doğrulaması
+app.UseAuthorization(); //yetkilendirme
 
+//tüm yapay zekâ istemci isteklerini yalnızca geçerli Bearer ApiToken ile yetkilendirir
 app.MapMcp("/mcp").RequireAuthorization(p => p
 	.AddAuthenticationSchemes(ApiTokenHandler.Sema)
 	.RequireAuthenticatedUser());

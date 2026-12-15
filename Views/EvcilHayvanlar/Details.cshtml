@@ -23,7 +23,7 @@
             <dt class="col-sm-3">Sahibi</dt>
             <dd class="col-sm-9">@Model.HayvanSahibi?.AdSoyad</dd>
         </dl>
-        @if (!User.IsInRole("Veteriner"))
+        @if (!User.IsInRole("Veteriner")) @*vet hayvan profilini değiştiremez, sadece üye ve admin yapabilir*@
         {
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Düzenle</a>
             <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline" onsubmit="return confirm('Hayvan ve aşı kayıtları silinsin mi?')">
@@ -35,6 +35,8 @@
 </div>
 <div class="d-flex justify-content-between mt-4">
     <h4>Aşı Kayıtları</h4>
+    @* Kullanıcının rolüne göre buton metni dinamik değişir: Üye için salt okunur "Aşı takvimi", 
+       Admin/Veteriner için CRUD yetkili "Aşıları yönet" ekranına yönlendirir. *@
     <a asp-controller="AsiKayitlari" asp-action="Index" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-outline-primary">
         @(User.IsInRole("Uye") ? "Aşı takvimi" : "Aşıları yönet")
     </a>

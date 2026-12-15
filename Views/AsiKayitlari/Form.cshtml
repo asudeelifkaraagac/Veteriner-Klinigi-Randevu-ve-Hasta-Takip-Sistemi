@@ -1,6 +1,6 @@
 ﻿@model AsiKaydi
 @{
-    ViewData["Title"] = Model.Id == 0 ? "Yeni Aşı Kaydı" : "Aşı Kaydı Düzenle";
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Aşı Kaydı" : "Aşı Kaydı Düzenle"; @*ynwi kayıt değilse düzenlemedir*@
 }
 <h2>@ViewData["Title"]</h2>
 <form method="post" class="col-md-6">
@@ -8,6 +8,7 @@
     <input type="hidden" asp-for="EvcilHayvanId" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <div class="mb-3">
+        @*adları oto doldurma , kendi de yazabilir*@
         <label asp-for="AsiAdi" class="form-label">Aşı Adı</label><input asp-for="AsiAdi" class="form-control" list="asilar" /><span asp-validation-for="AsiAdi" class="text-danger"></span>
         <datalist id="asilar"><option value="Karma Aşı" /><option value="Kuduz Aşısı" /><option value="Lösemi Aşısı" /><option value="Bronşin Aşısı" /><option value="Kennel Cough" /></datalist>
     </div>

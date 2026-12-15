@@ -4,15 +4,17 @@
 }
 <div class="d-flex justify-content-between mb-3"><h2>Veteriner Hekimler</h2><a asp-action="Create" class="btn btn-primary">Yeni Hekim</a></div>
 <table class="table table-striped">
-    <thead><tr><th>Ad Soyad</th><th>Klinik</th><th>Uzmanlık</th><th>Hizmet</th><th>E-posta</th><th></th></tr></thead>
+    <thead><tr><th>Id</th><th>Ad Soyad</th><th>Klinik</th><th>Uzmanlık</th><th>Hizmet</th><th>E-posta</th><th></th></tr></thead>
     <tbody>
         @foreach (var v in Model)
         {
             <tr>
+                <td>@v.Id</td>
                 <td>@v.AdSoyad @if (!v.Aktif) {
                     <span class="badge bg-secondary">Pasif</span>
                 }
-            </td>
+                </td>
+             
                 <td>@v.Klinik?.Ad</td>
                 <td>@v.UzmanlikAlanlari</td>
                 <td>@v.VeterinerHizmetler.Count</td>

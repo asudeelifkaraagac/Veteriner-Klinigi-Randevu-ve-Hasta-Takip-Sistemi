@@ -1,7 +1,18 @@
 ﻿@model VeterinerFormViewModel
+@* günleri türkçe olarak yazmak için *@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var gunler = Enumerable.Range(1, 7)
+        .Select(i => (DayOfWeek)(i % 7))   // Pazartesi..Pazar
+        .Select(g => new SelectListItem(tr.DateTimeFormat.GetDayName(g), ((int)g).ToString()))
+        .ToList();
+}
+
 @{
     ViewData["Title"] = Model.Id == 0 ? "Yeni Hekim" : "Hekim Düzenle";
 }
+
 <h2>@ViewData["Title"]</h2>
 <form method="post" id="vetForm" class="col-lg-8">
     <input type="hidden" asp-for="Id" />
@@ -32,7 +43,7 @@
         <label class="form-label">Verebildiği Hizmetler</label>
         <div id="hizmetler" class="border rounded p-2"><span class="text-muted">Önce klinik seçin.</span></div>
     </div>
-
+    @*Admin hekim için aynı güne birden fazla vardiya ekleyebilir. *@
     <div class="mb-3">
         <div class="d-flex justify-content-between">
             <label class="form-label">Müsaitlik Saatleri</label>
@@ -46,9 +57,9 @@
                     <tr>
                         <td>
                             <select class="form-select" data-n="Gun">
-                                @foreach (var g in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+                                @foreach (var g in gunler)
                                 {
-                                    <option value="@((int)g)" selected="@(g == s.Gun)">@g</option>
+                                    <option value="@g.Value" selected="@(g.Value == ((int)s.Gun).ToString())">@g.Text</option>
                                 }
                             </select>
                         </td>
@@ -68,8 +79,9 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
+        // Düzenleme modunda hekimin mevcut hizmet ID'leri C# tarafından güvenli JSON dizisine dönüştürülür.
         const secili = @Json.Serialize(Model.HizmetIdleri);
-        const gunler = [["1", "Monday"], ["2", "Tuesday"], ["3", "Wednesday"], ["4", "Thursday"], ["5", "Friday"], ["6", "Saturday"], ["0", "Sunday"]];
+        const gunler = [["1", "Pazartesi"], ["2", "Salı"], ["3", "Çarşamba"], ["4", "Perşembe"], ["5", "Cuma"], ["6", "Cumartesi"], ["0", "Pazar"]];
 
         function hizmetleriYukle(klinikId, isaretli) {
             const kutu = $("#hizmetler");
@@ -86,7 +98,7 @@
         }
         hizmetleriYukle($("#KlinikId").val(), secili);
         $("#KlinikId").on("change", function () { hizmetleriYukle(this.value, []); });
-
+        // Sayfa yenilenmeden yeni müsaitlik saati satırı ekler ve siler.
         $("#satirEkle").on("click", function () {
             const opts = gunler.map(g => `<option value="${g[0]}">${g[1]}</option>`).join("");
             $("#musTablo tbody").append(`<tr>
@@ -97,7 +109,7 @@
         });
         $("#musTablo").on("click", ".sil", function () { $(this).closest("tr").remove(); });
 
-        // Gönderimden önce satırları Musaitlikler[i].Alan olarak adlandır
+        // Gönderimden önce satırları Musaitlikler[i].Alan olarak adlandır dizi indexleri bozulmasın diye
         $("#vetForm").on("submit", function () {
             $("#musTablo tbody tr").each(function (i) {
                 $(this).find("[data-n]").each(function () { this.name = `Musaitlikler[${i}].${$(this).data("n")}`; });

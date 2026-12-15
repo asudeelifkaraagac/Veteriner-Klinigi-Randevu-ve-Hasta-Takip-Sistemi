@@ -3,6 +3,9 @@
     ViewData["Title"] = "Yönetim Paneli";
 }
 <h2>Yönetim Paneli</h2>
+
+@* Veri okuma işlemi olduğu için POST yerine GET kullanılır; böylece seçilen tarih aralığı URL'ye yansır 
+   ve sayfa yenilendiğinde filtre kaybolmaz. *@
 <form method="get" class="d-flex gap-2 align-items-end mb-4">
     <div><label class="form-label">Başlangıç</label><input type="date" name="bas" value="@(((DateOnly?)ViewBag.Bas)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
     <div><label class="form-label">Bitiş</label><input type="date" name="bit" value="@(((DateOnly?)ViewBag.Bit)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
@@ -29,6 +32,8 @@
 @functions {
     void Tablo(string baslik, List<VetKlinik.Services.CiroSatir> satirlar) { }
 }
+
+@*ciro için dinamik olarak ekrana basar*@
 @foreach (var (baslik, liste) in new[] { ("Klinik bazında", Model.Klinikler), ("Hizmet bazında", Model.Hizmetler), ("Hekim bazında", Model.Hekimler) })
 {
     <h5 class="mt-4">@baslik</h5>

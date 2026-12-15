@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Anasayfa";
 }
+@*ziyaretçilere slider gösterilir girş ypaınca gizlenir*@
 @if (User.Identity?.IsAuthenticated != true)
 {
     <div id="vkSlider" class="carousel slide vk-slider mb-4" data-bs-ride="carousel" data-bs-interval="4000">
@@ -31,6 +32,7 @@
 <section class="vk-hero text-center">
     <h1>Vet Klinik</h1>
     <p class="alt mb-4">Dostunuzun Sağlığı Güvenilir Ellerde</p>
+    @*rol bazlı yönlendirme*@
     <div class="d-flex gap-2 justify-content-center flex-wrap">
         @if (User.IsInRole("Uye"))
         {
@@ -64,7 +66,7 @@
         <p class="text-muted small">Aşı geçmişi ve yaklaşan aşı tarihleri tek ekranda.</p>
     </div>
 </div>
-
+@*alfabetik olarak sıralanıp Bootstrap Grid (col-md-4) yapısında rozetlerle (badge) listelenir. *@
 <h2 class="text-center">Kliniklerimiz ve Hizmetlerimiz</h2>
 <div class="row g-4 mb-5">
     @foreach (var k in Model)

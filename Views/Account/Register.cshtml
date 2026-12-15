@@ -6,7 +6,10 @@
     <div class="col-md-5">
         <h2>Kayıt Ol</h2>
         <form asp-action="Register" method="post">
+            @* Sunucu tarafı genel hatalarını model seviyesinde listeler. *@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            @* asp-for: Modeldeki DataAnnotations kurallarını (Required, EmailAddress, Compare vb.) 
+               dönüştürerek istemci tarafı doğrulamayı tetikler. *@
             <div class="mb-3"><label asp-for="AdSoyad" class="form-label">Ad Soyad</label><input asp-for="AdSoyad" class="form-control" /><span asp-validation-for="AdSoyad" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Email" class="form-label">E-posta</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>
             <div class="mb-3"><label asp-for="Telefon" class="form-label">Telefon</label><input asp-for="Telefon" class="form-control" /><span asp-validation-for="Telefon" class="text-danger"></span></div>
@@ -16,6 +19,7 @@
         </form>
     </div>
 </div>
+@* form sunucuya gitmeden tarayıcıda anlık hata kontrolü yapılmasını sağlar. *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

@@ -25,9 +25,9 @@
                         @s.ToString("dd.MM.yyyy")
                         @if (s < bugun)
                         {
-                            <span class="badge bg-danger">Gecikti</span>
+                            <span class="badge bg-danger">Gecikti</span> @*kırmızı uyarı*@
                         }
-                        else if (s.DayNumber - bugun.DayNumber <= 30)
+                        else if (s.DayNumber - bugun.DayNumber <= 30) @*sarı uyarı*@
                         {
 
                             <span class="badge bg-warning text-dark">@(s.DayNumber - bugun.DayNumber) gün kaldı</span>
@@ -38,6 +38,7 @@
                     @if (yetkili)
                     {
                         <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                        @* Silme işlemi veri güvenliği için GET linkiyle değil, Anti-CSRF korumalı POST formu ve onay penceresiyle yapılır. *@
                         <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline" onsubmit="return confirm('Aşı kaydı silinsin mi?')">
                             <button class="btn btn-sm btn-outline-danger">Sil</button>
                         </form>

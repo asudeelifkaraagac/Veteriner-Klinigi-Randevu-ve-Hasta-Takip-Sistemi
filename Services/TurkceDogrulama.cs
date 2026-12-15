@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 
 namespace VetKlinik.Services;
 
+//istemci sunucu taraflı doğrulama hatalarını tek merkezden türkçeleştirir
 public class TurkceDogrulama : IValidationMetadataProvider
 {
 	public void CreateValidationMetadata(ValidationMetadataProviderContext context)

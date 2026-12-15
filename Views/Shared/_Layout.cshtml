@@ -23,6 +23,7 @@
                 </button>
                 <div class="collapse navbar-collapse" id="menu">
                     <ul class="navbar-nav me-auto">
+                        @*role göreyalnızca yetkili olduğu modüller gösterilir *@
                         @if (!User.IsInRole("Admin") && !User.IsInRole("Veteriner"))
                         {
                             <li class="nav-item"><a class="nav-link @(c == "Home" ? "aktif" : "")" asp-controller="Home" asp-action="Index">Anasayfa</a></li>
@@ -68,6 +69,7 @@
         </div>
     </footer>
 
+    @*yz sohbet ekranı sadece üye ve adminde gözükür*@
     @if (User.IsInRole("Uye") || User.IsInRole("Admin"))
     {
         <partial name="_Sohbet" />

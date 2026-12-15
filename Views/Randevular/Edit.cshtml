@@ -13,6 +13,7 @@
 </dl>
 <form method="post" class="col-lg-9">
     @Html.AntiForgeryToken()
+    @* Kullanıcının AJAX ile seçtiği hekim ve saat bilgisi bu gizli alanlar üzerinden sunucuya POST edilir. *@
     <input type="hidden" name="veterinerId" id="veterinerId" />
     <input type="hidden" name="baslangic" id="baslangic" />
     <div class="d-flex gap-2 mb-2">
@@ -20,12 +21,15 @@
         <button type="button" id="saatBtn" class="btn btn-outline-primary">Uygun saatleri getir</button>
     </div>
     <div id="saatler" class="mb-3"></div>
-    <button class="btn btn-primary" id="gonder" disabled>Kaydet</button>
+    <button class="btn btn-primary" id="gonder" disabled>Kaydet</button> @*saatsiz yan gönd diye disabled*@
     <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">İptal</a>
 </form>
 @section Scripts {
     <script>
+        // XSS Koruması: Sunucudan gelen metinleri DOM'a basmadan önce HTML karakterlerinden arındırır.
         const esc = s => $("<span>").text(s).html();
+        
+        // mevcut randevunun kendi eski saatiyle çakışması önlenir.
         $("#saatBtn").on("click", function () {
             $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);
             $.getJSON("@Url.Action("Saatler")", { hizmetId: @Model.HizmetId, tarih: $("#tarih").val(), haricId: @Model.Id }, function (liste) {

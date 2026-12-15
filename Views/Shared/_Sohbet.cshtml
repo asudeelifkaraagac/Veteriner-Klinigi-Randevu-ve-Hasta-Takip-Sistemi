@@ -1,4 +1,5 @@
-﻿<button id="sohbetAc" class="vk-sohbet-btn" type="button" aria-label="Asistan">💬</button>
+﻿@*sağ altta sabit duran sohbet penceresi*@
+<button id="sohbetAc" class="vk-sohbet-btn" type="button" aria-label="Asistan">💬</button>
 <div id="sohbetKutu" class="vk-sohbet d-none">
     <div class="vk-sohbet-baslik">
         <span>🐾 Vet Asistan</span>
@@ -21,6 +22,8 @@
         function ekle(rol, txt, kaydet = true) {
             const d = document.createElement('div');
             d.className = 'vk-msg ' + (rol === 'user' ? 'vk-msg-user' : 'vk-msg-bot');
+            //Kullanıcı veya yapay zekâ çıktısı innerHTML yerine textContent ile yazılarak
+            // zararlı HTML/JavaScript kodlarının çalışması engellenir.
             d.textContent = txt;
             liste.appendChild(d);
             liste.scrollTop = liste.scrollHeight;
@@ -54,6 +57,7 @@
         };
         document.getElementById('sohbetKapat').onclick = () => kutu.classList.add('d-none');
 
+        // Sayfa yenilenmeden Fetch API ile arka planda /api/sohbet REST ucuna asenkron istek atar
         form.onsubmit = async (e) => {
             e.preventDefault();
             const t = metin.value.trim();

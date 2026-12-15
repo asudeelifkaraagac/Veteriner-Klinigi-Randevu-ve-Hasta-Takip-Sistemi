@@ -6,6 +6,7 @@
     <div class="col-md-5">
         <h2>Giriş Yap</h2>
         <form asp-action="Login" method="post">
+            @* Giriş yapmadan önce erişilmek istenen sayfa adresini POST isteğinde korur *@
             <input type="hidden" asp-for="ReturnUrl" />
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <div class="mb-3"><label asp-for="Email" class="form-label">E-posta</label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger"></span></div>

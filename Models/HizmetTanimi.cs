@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 namespace VetKlinik.Models;
 
+//veri tekrarını önleyen hizmet tanımları
 public class HizmetTanimi
 {
 	public int Id { get; set; }

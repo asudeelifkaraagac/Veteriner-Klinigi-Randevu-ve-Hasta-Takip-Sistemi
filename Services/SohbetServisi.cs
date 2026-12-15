@@ -10,6 +10,7 @@ using VetKlinik.Mcp;
 
 namespace VetKlinik.Services;
 
+//sohbet penceresini yöneten servis, VetTools ve VetYonetimTools sınıflarını C# Reflection ile okuyup Gemini Function Calling API'sine bağlar
 public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider sp, IHttpContextAccessor ctx, UserManager<ApplicationUser> um)
 {
 	public record Mesaj(string Rol, string Metin);
@@ -28,9 +29,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 		["uygun_saatler"] = ["Uye", "Veteriner", "Admin"],
 		["asi_takvimi"] = ["Uye", "Veteriner", "Admin"],
 		["randevu_olustur"] = ["Uye"],
-		["randevularim"] = ["Uye", "Veteriner", "Admin"],
-		["ciro_ozeti"] = ["Admin"],
-		["hayvanlarim"] = ["Uye", "Veteriner", "Admin"],
+		["randevularim"] = ["Uye", "Veteriner", "Admin"]
 	};
 
 	static IEnumerable<Arac> Izinli(string rol) =>
@@ -42,6 +41,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 		return u == null ? "" : u.IsInRole("Admin") ? "Admin" : u.IsInRole("Veteriner") ? "Veteriner" : u.IsInRole("Uye") ? "Uye" : "";
 	}
 
+	//model kullanıcının adını, rolünü ve sunucunun güncel tarihini bildirir
 	async Task<string> KullaniciBilgisi(string rol)
 	{
 		var u = ctx.HttpContext?.User;
@@ -56,7 +56,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 			   "Kim olduğunu sorma, doğrudan yardım et. " +
 			   $"Bugünün tarihi: {DateTime.Now:yyyy-MM-dd}.";
 	}
-
+	//haliüsinasyon önler, kuralların çiğnenmesini önler
 	const string Sistem =
 		"Sen Vet Klinik'in randevu asistanısın. Yalnızca sana verilen araçlarla çalış, veri uydurma. " +
 		"Türkçe ve kısa yanıt ver. Randevu için hizmet, hekim, hayvan ve tarih/saat bilgilerini kullanıcıdan netleştir. " +
@@ -64,6 +64,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 
 	record Arac(string Ad, string Aciklama, MethodInfo Metot);
 
+	//VetTools ve VetYonetimTools sınıflarındaki [McpServerTool] ve [Description] öznitelikleri çalışma zamanında okuyarak araç listesini dinamik olarak çıkarır
 	static readonly List<Arac> Araclar = new[] { typeof(VetTools), typeof(VetYonetimTools) }
 	.SelectMany(t => t.GetMethods())
 	.Select(m => (m, a: m.GetCustomAttribute<McpServerToolAttribute>()))
@@ -200,7 +201,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 			if (cagrilar.Count == 0)
 				return new(string.Concat(parcalar.Select(p => p?["text"]?.GetValue<string>())).Trim(), null);
 
-			contents.Add(cevap.DeepClone()); // thoughtSignature dahil aynen geri gönder
+			contents.Add(cevap.DeepClone()); // Modelin araç çağırma kararını geçmişe ekle
 			var donusler = new JsonArray();
 			foreach (var c in cagrilar)
 			{
@@ -212,6 +213,7 @@ public class SohbetServisi(HttpClient http, IConfiguration cfg, IServiceProvider
 					var ozet = string.Join("\n", (args ?? new JsonObject()).Select(kv => $"• {kv.Key}: {kv.Value}"));
 					return new($"Şu işlemi yapmamı onaylıyor musunuz?\n{ozet}", new BekleyenIslem(ad, args));
 				}
+				// Okuma araçları doğrudan çalıştırılır ve JSON sonucu modele geri beslenir
 				var sonuc = await AracCalistirAsync(ad, args);
 				donusler.Add(new JsonObject
 				{

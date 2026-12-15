@@ -6,6 +6,7 @@
     var tanimlar = (List<HizmetTanimi>)ViewBag.Tanimlar;
 }
 <h2>Randevu Al</h2>
+
 @if (!hayvanlar.Any())
 {
     <div class="alert alert-info">Önce bir evcil hayvan eklemelisiniz. <a asp-controller="EvcilHayvanlar" asp-action="Create">Hayvan ekle</a></div>
@@ -25,7 +26,7 @@
             }
         </select>
     </div>
-
+    @*hizmet seçerek akıllı klinik önerisi alması *@
     <div class="mb-4">
         <label class="form-label fw-bold">2. İhtiyacınız olan hizmet(ler)</label>
         <div class="row">
@@ -42,12 +43,12 @@
         <button type="button" id="oneriBtn" class="btn btn-outline-primary mt-2">Klinik öner</button>
         <div id="oneri" class="mt-3"></div>
     </div>
-
+    @*AJAX ile gelen klinik seçenekleri arasından seçim yapılması (başlangıçta gizli) *@
     <div class="mb-4" id="adim3" style="display:none">
         <label class="form-label fw-bold">3. Klinik ve hizmet seçin</label>
         <div id="secenekler"></div>
     </div>
-
+    @*Seçilen hizmet ve tarihe göre hekimlerin boş saatlerinin AJAX ile getirilmesi *@
     <div class="mb-4" id="adim4" style="display:none">
         <label class="form-label fw-bold">4. Tarih ve saat</label>
         <div class="d-flex gap-2 mb-2">
@@ -66,8 +67,9 @@
         const esc = s => $("<span>").text(s).html();
         const tl = n => Number(n).toLocaleString("tr-TR", { minimumFractionDigits: 2 }) + " ₺";
         const bugun = new Date(); bugun.setMinutes(bugun.getMinutes() - bugun.getTimezoneOffset());
+        //geçmiş günerin seçilmesini önler
         $("#tarih").attr("min", bugun.toISOString().slice(0, 10)).val(bugun.toISOString().slice(0, 10));
-
+        //tek klinikte çözüm olup olmadığını sorgular
         $("#oneriBtn").on("click", function () {
             const ids = $(".ihtiyac:checked").map((_, e) => e.value).get();
             $("#veterinerId,#baslangic").val(""); $("#gonder").prop("disabled", true);

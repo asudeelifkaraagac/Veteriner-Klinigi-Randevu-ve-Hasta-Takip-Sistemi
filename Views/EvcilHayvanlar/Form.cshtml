@@ -3,12 +3,14 @@
     ViewData["Title"] = Model.Id == 0 ? "Yeni Hayvan" : "Hayvan Düzenle";
 }
 <h2>@ViewData["Title"]</h2>
+@*sunucuya foto gönderebilmek*@
 <form method="post" enctype="multipart/form-data" class="col-md-6">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <div class="mb-3"><label asp-for="Ad" class="form-label">Ad</label><input asp-for="Ad" class="form-control" /><span asp-validation-for="Ad" class="text-danger"></span></div>
     <div class="mb-3">
         <label asp-for="Tur" class="form-label">Tür</label><input asp-for="Tur" class="form-control" list="turler" /><span asp-validation-for="Tur" class="text-danger"></span>
+        @*yaygın hayvan türlerini önerir, kendi de yazbailir*@
         <datalist id="turler"><option value="Kedi" /><option value="Köpek" /><option value="Kuş" /><option value="Tavşan" /><option value="Hamster" /><option value="Kaplumbağa" /></datalist>
     </div>
     <div class="mb-3"><label asp-for="Irk" class="form-label">Irk</label><input asp-for="Irk" class="form-control" /><span asp-validation-for="Irk" class="text-danger"></span></div>

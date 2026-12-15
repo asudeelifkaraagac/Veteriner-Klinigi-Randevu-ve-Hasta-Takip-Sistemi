@@ -2,6 +2,7 @@
 
 namespace VetKlinik.Services;
 
+//üyelik ve parola politikası hataları çevirir
 public class TurkceIdentityErrorDescriber : IdentityErrorDescriber
 {
 	public override IdentityError DefaultError() => new() { Code = nameof(DefaultError), Description = "Bilinmeyen bir hata oluştu." };

@@ -404,17 +404,89 @@ h2 {
     box-shadow: 0 .5rem 1.2rem rgba(201, 133, 143, .25);
 }
 
-    .vk-slider .carousel-item img {
-        height: 380px;
-        object-fit: cover;
-    }
+.vk-slider {
+    background: var(--vk-tint);
+}
 
-    .vk-slider .carousel-indicators [data-bs-target] {
-        background-color: #fff;
+    .vk-slider .carousel-item img {
+        width: 100%;
+        height: clamp(240px, 42vw, 520px);
+        object-fit: contain;
     }
 
 @media (max-width: 576px) {
     .vk-slider .carousel-item img {
         height: 200px;
     }
+}
+
+/* Geniş ekran: Kayıt Ol beyaz buton */
+.vk-navbar .nav-item .btn {
+    background: #fff;
+    border-color: #fff;
+    color: var(--vk-primary-dark);
+    font-size: .8rem;
+}
+
+    .vk-navbar .nav-item .btn:hover {
+        background: var(--vk-tint);
+        color: var(--vk-primary-dark);
+    }
+
+/* Dar ekran (☰ menü): satır boyunca tıklanır, Kayıt Ol da Giriş gibi yazı */
+@media (max-width: 1199.98px) {
+    .vk-navbar .navbar-nav {
+        margin: .4rem 0;
+        gap: .15rem;
+    }
+
+        .vk-navbar .navbar-nav .nav-link {
+            display: block;
+            padding: .45rem 1rem !important;
+        }
+
+    .vk-navbar .nav-item .btn {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-radius: 2rem;
+        background: transparent;
+        color: #fff;
+        padding: .45rem 1rem;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+    }
+
+        .vk-navbar .nav-item .btn:hover {
+            background: rgba(255, 255, 255, .25);
+            color: #fff;
+        }
+}
+/* Dar ekran: tablolar kendi içinde yatay kayar, sayfa taşmaz */
+@media (max-width: 767.98px) {
+    html, body {
+        overflow-x: hidden;
+    }
+
+    body {
+        font-size: .95rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+
+    .table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+        .table td .btn {
+            margin-bottom: .25rem;
+        }
+}
+
 }
